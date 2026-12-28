@@ -405,8 +405,7 @@
 .vm-toolbar,
 .vm-brand,
 .vm-notice,
-.vm-link,
-.vm-record li {
+.vm-link {
   display: flex;
   gap: 10px;
   align-items: center;
@@ -432,6 +431,16 @@
 }
 .vm-toolbar {
   padding: 16px 20px 0;
+}
+.vm-toolbar .sim-address input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 4px 0;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  font-size: 16px;
 }
 .vm-toolbar .sim-address {
   flex: 1;
@@ -482,24 +491,42 @@
 }
 .vm-record {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
-  padding: 18px 22px;
+  padding: 16px 22px;
   align-items: center;
 }
-.vm-record ol {
+.vm-log {
+  display: grid;
+  gap: 5px;
   list-style: none;
   padding: 0;
   margin: 0;
   font-size: 13px;
+  line-height: 1.45;
+}
+.vm-log-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 7px;
   color: var(--soft);
+  font-size: 12px;
+  font-weight: 600;
 }
-.vm-record time {
-  font: 12px var(--mono);
+.vm-event {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.vm-event time {
+  flex: none;
   color: var(--accent);
+  font: 12px var(--mono, monospace);
+  font-variant-numeric: tabular-nums;
 }
-.vm-record li + li {
-  margin-top: 6px;
+.vm-event span {
+  overflow-wrap: anywhere;
 }
 .vm-record .sim-compare {
   padding: 14px;
@@ -568,7 +595,21 @@
   }
 }
 
-.vm-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px}.vm-fields label{display:grid;gap:6px;font-weight:600;min-width:0}.vm-fields input{min-width:0;width:100%;min-height:44px;font-size:16px;font-weight:400}.vm-fields small{grid-column:1/-1;line-height:1.5}.vm-report{justify-self:center;min-height:40px}.vm-sample bdi{overflow-wrap:anywhere}
+.vm-password {
+  position: relative;
+  min-width: 0;
+}
+.vm-password input {
+  padding-inline-end: 48px;
+}
+.vm-password .icon-button {
+  position: absolute;
+  inset-inline-end: 2px;
+  bottom: 2px;
+  width: 40px;
+  height: 40px;
+}
+.vm-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px}.vm-fields label{display:grid;gap:6px;font-weight:600;min-width:0}.vm-fields input{min-width:0;width:100%;min-height:44px;font-size:16px;font-weight:400}.vm-fields small{grid-column:1/-1;line-height:1.5}.vm-sample bdi{overflow-wrap:anywhere}
 .sim-hosts {
   display: grid;
   gap: 10px;

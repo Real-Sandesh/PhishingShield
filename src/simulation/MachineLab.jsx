@@ -12,6 +12,7 @@ import {
   Globe,
   ArrowUpRight,
   Database,
+  CalendarDays,
   ShieldCheck,
   ShieldAlert,
   MousePointerClick,
@@ -21,19 +22,25 @@ import {
 } from 'lucide-react'
 import { tr, getLanguage } from '../i18n'
 import { platforms, scenarios } from './scenarios'
-import { advance, trainingAddress, transitions, eventLabels, demoUser, demoMask } from './machines'
+import { advance, trainingAddress, transitions, eventLabels, participantActions } from './machines'
 
 const channelName = (owner, id) => 'shield-training-' + (owner || 'guest') + '-' + id
 const channelSupport = typeof BroadcastChannel !== 'undefined'
 
 function Participant({ run, act, standalone = false }) {
   const step = run?.step
+  const [draft, setDraft] = useState(null)
+  const address = run ? trainingAddress(run) : ''
+  const value = draft && draft.step === step ? draft.value : step === 'address' ? address : ''
+  const matches = !!run && value.trim() === address
+  function openAddress() {
+    if (matches) act(step === 'waiting' ? 'typed' : 'open')
+  }
   const terminal = run && !transitions[step]
   const scene = run && scenarios[run.scenario]
   const brand = run && platforms[run.platform].brand
   const result = {
-    reported: 'You reported the page before submitting.',
-    submitted: 'The demo account was exposed.',
+    submitted: 'The simulation is complete.',
     stopped: 'Simulation stopped',
   }
   return (
@@ -56,16 +63,21 @@ function Participant({ run, act, standalone = false }) {
       <div className="vm-toolbar">
         <div className="sim-address">
           <Globe size={16} />
-          <bdi>{run && step !== 'waiting' ? trainingAddress(run) : tr('Training address')}</bdi>
+          {run && (step === 'waiting' || step === 'address') ? (
+            <input aria-label={tr('Training address')} placeholder={tr('Training address')}
+              value={value} autoComplete="off" autoCapitalize="none" spellCheck={false}
+              maxLength={96} onChange={e => setDraft({ step, value: e.target.value })}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) openAddress() }} />
+          ) : <bdi>{run ? address : tr('Training address')}</bdi>}
         </div>
-        {(!run || step === 'waiting') && (
-          <button className="secondary" disabled={!run} onClick={() => act('paste')}>
+        {(!run || ((step === 'waiting' || step === 'address') && !matches)) && (
+          <button className="secondary" disabled={!run} onClick={() => step === 'waiting' ? act('paste') : setDraft(null)}>
             <ClipboardPaste size={16} />
             {tr('Paste')}
           </button>
         )}
-        {step === 'address' && (
-          <button className="primary" onClick={() => act('open')}>
+        {matches && (step === 'waiting' || step === 'address') && (
+          <button className="primary" onClick={openAddress}>
             {tr('Go')}
             <ArrowRight size={16} />
           </button>
@@ -83,7 +95,7 @@ function Participant({ run, act, standalone = false }) {
             {tr(
               !run
                 ? 'Waiting for VM 1'
-                : step === 'waiting'
+                : !matches
                   ? 'Training address ready'
                   : 'Ready to open',
             )}
@@ -92,8 +104,8 @@ function Participant({ run, act, standalone = false }) {
             {tr(
               !run
                 ? 'Start a simulation in the control panel.'
-                : step === 'waiting'
-                  ? 'Use Paste to insert the address from VM 1.'
+                : !matches
+                  ? 'Type or paste the exact address from VM 1.'
                   : 'Select Go to open the fictional page inside VM 2.',
             )}
           </p>
@@ -107,11 +119,7 @@ function Participant({ run, act, standalone = false }) {
           {step !== 'stopped' && (
             <>
               <p>
-                {tr(
-                  step === 'submitted'
-                    ? 'A phishing page could steal your password. If you entered it on a real site, change it through the official app.'
-                    : 'Verify unexpected requests directly in the official app.',
-                )}
+                {tr('A phishing page could steal your password. If you entered it on a real site, change it through the official app.')}
               </p>
               <strong>{tr('Warning signs')}</strong>
               <ul>
@@ -137,7 +145,7 @@ function Participant({ run, act, standalone = false }) {
             <ShieldAlert size={18} />
             {tr(scene.text)}
           </p>
-          <PracticeAccount key={run.id} step={step} act={act} />
+          <PracticeAccount key={run.id} act={act} />
         </div>
       )}
     </section>
@@ -169,6 +177,7 @@ export function ParticipantWindow({ owner, id }) {
     <div className="sim">
       <h1>{tr('Simulation lab')}</h1>
       <Participant
+        key={run?.id}
         standalone
         run={run}
         act={(action) => port.current?.postMessage({ type: 'action', action })}
@@ -178,8 +187,36 @@ export function ParticipantWindow({ owner, id }) {
   )
 }
 
+function EventLog({ events }) {
+  const locale = getLanguage()
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
+  const clock = new Intl.DateTimeFormat(locale, {
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  })
+  return (
+    <ol className="vm-log" aria-live="polite">
+      {events.map(({ step, time }, index) => {
+        const day = date.format(time)
+        const newDay = !index || day !== date.format(events[index - 1].time)
+        return (
+          <li key={step}>
+            {newDay && (
+              <div className="vm-log-date">
+                <CalendarDays size={13} aria-hidden="true" />{day}
+              </div>
+            )}
+            <div className="vm-event">
+              <time dateTime={new Date(time).toISOString()}>{clock.format(time)}</time>
+              <span>{tr(eventLabels[step])}</span>
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
 function Receiver({ run }) {
-  const custom = run?.events.some((e) => e.step === 'customized')
   return (
     <section className="sim-box vm-receiver">
       <div className="sim-bar">
@@ -189,27 +226,14 @@ function Receiver({ run }) {
         <small>{tr('This round only')}</small>
       </div>
       <div className="vm-record">
-        <ol aria-live="polite">
-          {!run ? (
-            <li>{tr('Waiting for your first action.')}</li>
-          ) : (
-            run.events.map((e) => (
-              <li key={e.step}>
-                <time>{new Date(e.time).toLocaleTimeString(getLanguage(), { hour12: false })}</time>
-                {tr(eventLabels[e.step])}
-              </li>
-            ))
-          )}
-        </ol>
+        {run ? <EventLog events={run.events} /> : <small>{tr('Waiting for your first action.')}</small>}
         <div className="sim-compare" role="status">
           {run?.step === 'submitted' ? (
             <>
-              <strong className="warn">{tr('Demo record received')}</strong>
-              <div>
-                {tr(custom?'Practice ID':'Demo username')} · <bdi>{custom ? tr('Private to VM 2') : demoUser}</bdi>
-              </div>
-              {!custom && <div>{tr('Demo password')} · <bdi>{demoMask}</bdi></div>}
-              <small>{tr('Illustration only. The event contains no password.')}</small>
+              <strong className="warn">{tr('Submission received')}</strong>
+              <div>{tr('Email')} · <bdi>{run.emailMask}</bdi></div>
+              <div>{tr('Password')} · <bdi>••••••••</bdi></div>
+              <small>{tr('Only recognized email providers are shown. Both entries were discarded.')}</small>
             </>
           ) : (
             <>
@@ -244,7 +268,7 @@ export default function MachineLab({ owner }) {
       if (data?.type === 'ready' && current.current?.id === id) channel.postMessage({ type: 'state', run: current.current })
       if (
         data?.type === 'action' &&
-        ['paste', 'open', 'fill', 'practice', 'submit', 'report'].includes(data.action)
+        participantActions.includes(data.action)
       ) {
         const now = Date.now()
         setRun((r) => (r?.id === id ? advance(r, data.action, now) : r))
@@ -360,7 +384,7 @@ export default function MachineLab({ owner }) {
             </button>
           </div>
         </section>
-        <Participant run={run} act={act} />
+        <Participant key={run?.id} run={run} act={act} />
       </div>
       <Receiver run={run} />
       <p className="sim-safe">

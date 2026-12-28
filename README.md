@@ -56,7 +56,7 @@ The scanner adds points for distinct warning signs and caps the result at 100. A
 
 ### Practice safely
 
-The **Two VMs** exercise uses browser panels that share the same origin. They do not provide operating-system isolation. Choose **Use demo account** or enter only fictional details. The participant tab sends scripted actions to the other panel. Practice field values stay in the participant tab.
+The **Two VMs** exercise uses browser panels that share the same origin. They do not provide operating-system isolation. Type or paste fictional details. VM 2 clears both entries before sending a scripted submission event. VM 1 displays the time and a fixed mask. Only Gmail, Yahoo, Outlook, Hotmail and iCloud provider labels can appear beside the mask.
 
 Official addresses appear as text. Fictional phishing destinations use reserved `.test` hosts. The round resets when you leave or start over, and the session score clears on reload.
 

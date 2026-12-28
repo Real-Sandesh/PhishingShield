@@ -57,7 +57,7 @@ const assert = require('node:assert/strict')
     await click('Use dark theme')
     for (const lang of ['en', 'ne']) {
       await p.setViewportSize({ width: 1440, height: 860 })
-      await p.locator('.desktopAuth select').selectOption(lang)
+      await p.locator('.headerAuth select').selectOption(lang)
       await p.locator('.sim select').first().selectOption('microsoft')
       await p.locator('.sim select').last().selectOption('copyright')
       for (const phase of ['idle', 'running', 'ended']) {

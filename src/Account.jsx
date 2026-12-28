@@ -317,6 +317,8 @@ export default function Account({ account, error, logout, language, choose, subm
       <h1>{tr(user ? 'My profile' : 'Sign in')}</h1>
       {user ? (
         <Profile {...{ user, submit, language, logout }} />
+      ) : !account ? (
+        <p role="status">{tr('Loading…')}</p>
       ) : account.offline ? (
         <OfflineSignIn load={load} />
       ) : (

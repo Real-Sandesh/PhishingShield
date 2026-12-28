@@ -27,10 +27,15 @@ export function useAccount() {
       if (!controller.signal.aborted) set(data)
     } catch {
       if (!controller.signal.aborted) set({ offline: true })
+    } finally {
+      if (current.current === controller) current.current = null
     }
   }, [])
   useEffect(() => {
     const timer = window.setTimeout(load, 0)
+    function focus() {
+      if (!current.current && !pending.current) load()
+    }
     function restore(event) {
       if (event.persisted) {
         set(null)
@@ -38,12 +43,12 @@ export function useAccount() {
       }
     }
     window.addEventListener('pageshow', restore)
-    window.addEventListener('focus', load)
+    window.addEventListener('focus', focus)
     return () => {
       window.clearTimeout(timer)
       current.current?.abort()
       window.removeEventListener('pageshow', restore)
-      window.removeEventListener('focus', load)
+      window.removeEventListener('focus', focus)
     }
   }, [load])
   useEffect(() => {

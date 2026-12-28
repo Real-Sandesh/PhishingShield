@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { createServerClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr'
+
 
 const clean = (value, max) => typeof value === 'string' && value.length <= max &&
   !/\p{Cc}/u.test(value) ? value.trim() : ''
@@ -47,6 +47,11 @@ export default async function handler(req, res) {
     if (post && (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '') ||
         Number(req.headers['content-length']) > 4096)) return fail(400, 'invalid')
 
+    const guest = { emailAuth: true, configured: google, user: null }
+    // Skip SDK initialization for visitors without a session cookie (including chunked cookies).
+    if (action === 'session' && !/(?:^|;\s*)__Host-ps-cloud(?:\.\d+)?=/.test(req.headers.cookie || ''))
+      return send(200, guest)
+    const { createServerClient, parseCookieHeader, serializeCookieHeader } = await import('@supabase/ssr')
     const jar = new Map(parseCookieHeader(req.headers.cookie || '').map(c => [c.name, c.value]))
     const changes = new Map()
     const { auth } = createServerClient(url, key, {
@@ -64,7 +69,6 @@ export default async function handler(req, res) {
         },
       },
     })
-    const guest = { emailAuth: true, configured: google, user: null }
     function account(user) {
       const meta = user.user_metadata || {}
       const name = clean(meta.display_name, 60) || clean(meta.full_name, 60) ||

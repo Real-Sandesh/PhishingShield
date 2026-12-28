@@ -29,6 +29,16 @@ const assert = require('node:assert/strict')
       })
       await route.fulfill({ response: res })
     })
+    // Hold session discovery until the scanner is interactive, then restore a member.
+    const session = '**/api/auth/session'
+    const request = new Promise(resolve => page.route(session, route => resolve(route), { times: 1 }))
+    await page.goto(base + '/')
+    const pending = await request
+    const draft = page.locator('input[inputmode=url]').first()
+    await draft.fill('https://example.test/')
+    await pending.fulfill({ json: { configured: false, user: { name: 'Tester' }, storageId: 'tester' } })
+    await page.locator('.headerAuth a').filter({ hasText: 'Profile' }).waitFor({state:'attached'})
+    assert.equal(await draft.inputValue(), 'https://example.test/')
     const activity = async () => {
       await page.goto(base + '/')
       await page.getByRole('button', { name: 'Try an example' }).click()

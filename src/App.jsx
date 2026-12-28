@@ -61,9 +61,12 @@ const themeOrDefault = (value) => (['dark', 'system'].includes(value) ? value : 
 const system = window.matchMedia('(prefers-color-scheme: dark)')
 function Layout() {
   const auth = useAccount()
-  if (!auth.account) return <p role="status">{tr('Loading…')}</p>
-  const owner = auth.account.user && auth.account.storageId
-  return <Workspace key={owner || 'guest'} auth={auth} owner={owner} />
+  const owner = auth.account?.user ? auth.account.storageId : null
+  // Preserve scanner drafts through initial session discovery. Reset on later account changes.
+  const [initial, setInitial] = useState(undefined)
+  if (auth.account && initial === undefined) setInitial(owner)
+  const key = initial === undefined || owner === initial ? 'initial' : owner || 'guest'
+  return <Workspace key={key} auth={auth} owner={owner} />
 }
 function Workspace({ auth, owner }) {
   const [language, updateLanguage] = useState(getLanguage)
@@ -115,6 +118,11 @@ function Workspace({ auth, owner }) {
   const [warning, setWarning] = useState('')
 
   const [rows, setRows] = useState(() => loadProgress(owner))
+  const [progressOwner, setProgressOwner] = useState(owner)
+  if (progressOwner !== owner) {
+    setProgressOwner(owner)
+    setRows(loadProgress(owner))
+  }
   const [revision, refresh] = useState(0)
   useEffect(() => {
     function sync(e) {
@@ -310,7 +318,7 @@ function Workspace({ auth, owner }) {
             <Route path="/notes" element={notes} />
             <Route path="/guide" element={notes} />
             <Route path="/batch" element={<Batch />} />
-            <Route path="/simulation" element={<Simulation owner={owner} stats={labStats} setStats={setLabStats} />} />
+            <Route path="/simulation" element={auth.account ? <Simulation owner={owner} stats={labStats} setStats={setLabStats} /> : <p role="status">{tr('Loading…')}</p>} />
             <Route path="/practice" element={<Practice />} />
             <Route path="/academy" element={<Navigate replace to="/academy/lessons" />} />
             <Route
