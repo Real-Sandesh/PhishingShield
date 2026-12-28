@@ -45,7 +45,7 @@ const assert = require('node:assert/strict')
       await page.locator('.examples button').first().click()
       await page.getByRole('button', { name: 'Scan URL' }).click()
       await page.locator('.verdict').waitFor()
-      await page.goto(base + '/academy/lessons/fake-websites')
+      await page.goto(base + '/academy/lessons/password-safety')
       await page.getByText('Mark complete').click()
       await page.getByText('Lesson completed').waitFor()
     }

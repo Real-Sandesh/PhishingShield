@@ -47,8 +47,8 @@ const assert = require('node:assert/strict')
     await click('Play again')
     await click('Looks routine')
     await p.locator('.sim-round h3.success').waitFor()
-    await p.locator('.sim-round a').click()
-    await p.locator('.reader article').waitFor()
+    assert.equal(await p.locator('main a[href^="/academy"], main a[href="/scanner"], footer a').count(), 0)
+    await p.getByRole('button', { name: 'Next round' }).waitFor()
     await p.locator('header nav a[href="/dashboard"]').click()
     assert.match(await p.locator('.labShortcut').innerText(), /2 \/ 3/)
     await p.locator('.labShortcut').click()
@@ -82,7 +82,7 @@ const assert = require('node:assert/strict')
     await p.locator('header nav a[href="/simulation"]').waitFor()
     assert.deepEqual(issues, [])
     console.log(
-      'Simulation navigation, report outcomes, score, reset, stop, Academy and Dashboard links, mobile menu and 10 widths in English and Nepali passed',
+      'Simulation navigation, report outcomes, score, reset, stop, section isolation and Dashboard link, mobile menu and 10 widths in English and Nepali passed',
     )
   } finally {
     await browser.close()

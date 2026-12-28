@@ -1,6 +1,5 @@
 import { tr } from '../../i18n'
 import { Link } from 'react-router-dom'
-import { relatedLesson, findItem } from '../../academy/progress'
 import DomainCheck from './DomainCheck'
 import { useState } from 'react'
 import {
@@ -52,10 +51,9 @@ function display(url) {
     return 'Unavailable'
   }
 }
-export default function RiskResults({ result, reset }) {
+export default function RiskResults({ result, reset, lesson }) {
   const { type, level, score, network, parsed, hosts } = result
   const [copy, setCopy] = useState('')
-  const lesson = findItem('lessons', relatedLesson(result))
   const checks = network?.checks || localChecks(result)
   const highlights = checks.filter((c) => c.scoreImpact > 0).slice(0, 3)
   const t = network?.telemetry || parsed?.telemetry
@@ -310,9 +308,11 @@ export default function RiskResults({ result, reset }) {
               <p>{tr('HTTPS encrypts the connection. It does not establish the site’s legitimacy.')}</p>
             </details>
           )}
-          <Link to={'/academy/lessons/' + lesson.id}>
-            {tr('Academy ·')} {tr(lesson.title)} <ArrowRight size={15} />
-          </Link>
+          {lesson && (
+            <Link to={'/academy/lessons/' + lesson.id}>
+              {tr('Academy ·')} {tr(lesson.title)} <ArrowRight size={15} />
+            </Link>
+          )}
           <Link to="/notes">
             {tr('Read the guide')} <ArrowRight size={15} />
           </Link>

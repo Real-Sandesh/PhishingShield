@@ -69,7 +69,7 @@
     radial-gradient(ellipse 68% 46% at 50% -14%, #6f7a8a38, transparent 72%),
     radial-gradient(ellipse 44% 40% at 8% 12%, #3c4a5b2e, transparent 88%),
     radial-gradient(ellipse 36% 32% at 92% 18%, #51495e28, transparent 86%),
-    linear-gradient(155deg, #2a2d32 0, #222529 48%, #191b1e 82%, #17191b 100%);
+    linear-gradient(180deg, #2a2d32, #222529 45%, var(--base) 100%);
   --action: linear-gradient(112deg, #3f89b7, #596aa8);
   --active: linear-gradient(115deg, #3a4149, #30343b);
   --edge: #454b52;
@@ -505,7 +505,7 @@ footer span svg {
   position: relative;
   margin-left: 12px;
 }
-.footerTools button::before {
+.footerTools button:not(:first-child)::before {
   content: '';
   position: absolute;
   left: -9px;

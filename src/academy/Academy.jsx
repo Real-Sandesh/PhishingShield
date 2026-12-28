@@ -5,7 +5,6 @@ import { Link, NavLink, useParams, Navigate } from 'react-router-dom'
 import {
   BookOpen,
   CheckCircle2,
-  ScanLine,
   ArrowRight,
   GraduationCap,
   MessagesSquare,
@@ -21,7 +20,7 @@ import {
   Fish,
   FlaskConical,
 } from 'lucide-react'
-import { catalog, findItem, summarize, total } from './progress'
+import { catalog, findItem, lessonQuiz, summarize, total } from './progress'
 
 const icons = {
   Fish,
@@ -38,9 +37,9 @@ const tabs = [
   ['quizzes', 'Quizzes', GraduationCap],
   ['scenarios', 'Scenarios', MessagesSquare],
 ]
-export default function Academy({ rows, record }) {
+export default function Academy({ rows, record, recordQuiz }) {
   const { kind, id } = useParams()
-  const { complete, done, percent, target } = summarize(rows)
+  const { complete, draft, done, percent, target } = summarize(rows)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('')
   const group = tabs.find(([key]) => key === kind)
@@ -56,15 +55,19 @@ export default function Academy({ rows, record }) {
           {tr('All')} {tr(name.toLowerCase())}
         </Link>
         {kind === 'lessons' ? (
-          <Lesson item={item} record={record} finished={complete(kind, id)} />
+          <Lesson item={item} record={record} finished={complete(kind, id)} attempt={draft(kind, id)} />
         ) : (
-          <Challenge {...{ item, kind, record }} />
+          <Challenge {...{ item, kind, record, recordQuiz }} attempt={draft(kind, id)} />
         )}
       </div>
     )
+  function status(id) {
+    if (draft(kind, id)) return 'progress'
+    return complete(kind, id) ? 'done' : 'todo'
+  }
   const list = catalog[kind].filter(
     (x) =>
-      (!filter || complete(kind, x.id) === (filter === 'done')) &&
+      (!filter || status(x.id) === filter) &&
       [x.title, x.description, x.level, tr(x.title), tr(x.description), tr(x.level)]
         .join(' ')
         .toLowerCase()
@@ -116,6 +119,7 @@ export default function Academy({ rows, record }) {
         <select aria-label={tr('Completion')} value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="">{tr('All activities')}</option>
           <option value="todo">{tr('To do')}</option>
+          {kind !== 'scenarios' && <option value="progress">{tr('In progress')}</option>}
           <option value="done">{tr('Completed')}</option>
         </select>
       </div>
@@ -123,12 +127,19 @@ export default function Academy({ rows, record }) {
         {list.map((x) => {
           const Icon = icons[x.icon] || Symbol
           const finished = complete(kind, x.id)
-          const tried = rows.some((r) => r.kind === kind && r.id === x.id)
+          const attempt = draft(kind, x.id)
+          const tried = kind !== 'lessons' && rows.some((r) => r.kind === kind && r.id === x.id)
           return (
-            <Link key={x.id} className="tile" to={'/academy/' + kind + '/' + x.id}>
+            <Link
+              key={x.id}
+              className="tile"
+              to={attempt ? '/academy/quizzes/' + attempt.id : '/academy/' + kind + '/' + x.id}
+            >
               <div className="row">
                 <Icon size={17} />
-                {finished ? (
+                {attempt ? (
+                  <span className="quizProgress">{tr('In progress')} · {attempt.answers.length}/{attempt.max}</span>
+                ) : finished ? (
                   <span className="success">
                     <CheckCircle2 size={16} /> {tr('Completed')}
                   </span>
@@ -144,7 +155,7 @@ export default function Academy({ rows, record }) {
               </h2>
               <p>{tr(x.description || x.context.split('. ')[0] + '.')}</p>
               <div className="row bottom">
-                {tr(finished ? 'Review' : tried ? 'Try again' : x.duration || 'Start')}
+                {tr(attempt ? 'Resume quiz' : finished ? 'Review' : tried ? 'Try again' : x.duration || 'Start')}
                 <ArrowRight size={17} />
               </div>
             </Link>
@@ -155,11 +166,10 @@ export default function Academy({ rows, record }) {
     </>
   )
 }
-function Lesson({ item, record, finished }) {
+function Lesson({ item, record, finished, attempt }) {
   const [completedHere, setCompletedHere] = useState(false)
   const lesson = getLanguage() === 'ne' ? (versions[item.id] ?? item) : item
-  const quiz = catalog.quizzes.find((q) => q.lessonId === item.id)
-  const next = catalog.lessons[catalog.lessons.indexOf(item) + 1]
+  const quiz = lessonQuiz(item.id)
   return (
     <article>
       <h1>{tr(item.title)}</h1>
@@ -199,7 +209,7 @@ function Lesson({ item, record, finished }) {
             <CheckCircle2 size={18} aria-hidden="true" />
             {tr('Lesson completed')}
           </strong>
-        ) : (
+        ) : quiz ? null : (
           <button
             className="primary"
             onClick={() => {
@@ -212,18 +222,15 @@ function Lesson({ item, record, finished }) {
           </button>
         )}
         {quiz && (
-          <Link className="secondary" to={'/academy/quizzes/' + quiz.id}>
+          <Link className="primary" to={'/academy/quizzes/' + quiz.id}>
             <GraduationCap size={19} aria-hidden="true" />
-            {tr('Take quiz')}
+            {tr(attempt ? 'Resume quiz' : 'Take quiz')}
+            {attempt && ' · ' + attempt.answers.length + '/' + attempt.max}
           </Link>
         )}
-        <Link className="secondary" to="/scanner">
-          <ScanLine size={18} aria-hidden="true" />
-          {tr('Open scanner')}
-        </Link>
-        <Link className="secondary lessonNext" to={next ? '/academy/lessons/' + next.id : '/academy/scenarios'}>
-          {tr(next ? 'Next lesson' : 'Try a scenario')}
-          <ArrowRight size={18} aria-hidden="true" />
+        <Link className="secondary lessonNext" to="/academy/lessons">
+          <ArrowLeft size={18} aria-hidden="true" />
+          {tr('Back to Academy')}
         </Link>
       </div>
     </article>
@@ -239,9 +246,9 @@ function shuffle(questions) {
     return order
   })
 }
-function Challenge({ item, kind, record }) {
-  const [answers, setAnswers] = useState([])
-  const [index, setIndex] = useState(0)
+function Challenge({ item, kind, record, recordQuiz, attempt }) {
+  const [answers, setAnswers] = useState(() => attempt?.answers ?? [])
+  const [index, setIndex] = useState(() => answers.length)
   const quiz = kind === 'quizzes'
   const questions = quiz
     ? item.questions
@@ -260,8 +267,10 @@ function Challenge({ item, kind, record }) {
   const score = answers.filter((answer, i) => answer === questions[i].correctAnswer).length
   function choose(i) {
     if (answered) return
-    setAnswers([...answers, i])
-    if (last) record(kind, item.id, score + Number(i === q.correctAnswer), questions.length)
+    const nextAnswers = [...answers, i]
+    setAnswers(nextAnswers)
+    if (quiz) recordQuiz(item, nextAnswers)
+    else if (last) record(kind, item.id, Number(i === q.correctAnswer), questions.length)
   }
   const next = catalog[kind][catalog[kind].indexOf(item) + 1]
   return (
@@ -305,7 +314,7 @@ function Challenge({ item, kind, record }) {
               <strong>
                 {tr('Final score ·')} {score}/{questions.length}
               </strong>{' '}
-              {tr(score === questions.length ? ' · Completed' : ' · Retry for full marks')}
+              {tr(quiz || score === questions.length ? ' · Completed' : ' · Retry for full marks')}
             </p>
           )}
         </section>
@@ -344,9 +353,13 @@ function Challenge({ item, kind, record }) {
               >
                 {tr('Try again')}
               </button>
-              {next ? (
+              {quiz ? (
+                <Link className="primary" to="/academy/lessons">
+                  <ArrowLeft size={16} /> {tr('Back to Academy')}
+                </Link>
+              ) : next ? (
                 <Link className="primary" to={'/academy/' + kind + '/' + next.id}>
-                  {tr('Next')} {tr(quiz ? 'quiz' : 'scenario')}
+                  {tr('Next')} {tr('scenario')}
                 </Link>
               ) : (
                 <Link to="/dashboard" className="primary">

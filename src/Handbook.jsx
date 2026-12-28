@@ -47,8 +47,8 @@ export default function Handbook({ isPrivate, changePrivacy }) {
           )}
         </p>
       </details>
-      <Link className="primary" to="/practice">
-        {tr('Try a challenge')}
+      <Link className="primary" to="/scanner">
+        {tr('Return to scanner')}
       </Link>
     </article>
   )

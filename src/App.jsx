@@ -23,7 +23,7 @@ import {
 const DetectionCenter = lazy(() => import('./components/DetectionCenter'))
 import { historyKey, privateDefault } from './components/detection/storage'
 import Commands from './Commands'
-import { loadProgress, progressKey } from './academy/progress'
+import { loadProgress, progressKey, saveAnswer } from './academy/progress'
 const activity = (name) => lazy(async () => ({default:(await import('./Activity'))[name]}))
 const Dashboard=activity('Dashboard')
 const History=activity('History')
@@ -151,6 +151,9 @@ function Workspace({ auth, owner }) {
     save(progressKey(owner), next.length ? JSON.stringify(next) : null)
     setRows(next)
   }
+  function recordQuiz(quiz, answers) {
+    update(saveAnswer(rows, quiz, answers, Date.now()))
+  }
   function record(kind, id, score = 0, max = 0) {
     update([{ kind, id, score, max, time: Date.now() }, ...rows])
   }
@@ -167,7 +170,10 @@ function Workspace({ auth, owner }) {
   }
   const home = pathname === '/'
   const scanner = home || tools.some(([path]) => path === pathname) || pathname === '/detection'
-  const academy = pathname.startsWith('/academy') || ['/notes', '/guide', '/practice'].includes(pathname)
+  const guide = pathname === '/notes' || pathname === '/guide'
+  const academy = pathname.startsWith('/academy') || pathname === '/practice'
+  const simulation = pathname === '/simulation'
+  const showScanTools = !academy && !simulation
   const type = pathname === '/email' ? 'email' : pathname === '/sms' ? 'sms' : 'url'
   const [heading, subheading] =
     prompts[pathname === '/qr' ? 'qr' : pathname === '/batch' ? 'batch' : type]
@@ -176,6 +182,7 @@ function Workspace({ auth, owner }) {
       ? user
         ? 'Account'
         : 'Sign in'
+      : guide ? 'Field guide'
       : scanner
         ? 'Phishing scanner'
         : academy
@@ -221,7 +228,7 @@ function Workspace({ auth, owner }) {
                 to={to}
                 onClick={() => setOpen(false)}
                 className={({ isActive }) =>
-                  isActive || (to === '/scanner' && scanner) || (to === '/academy' && academy)
+                  isActive || (to === '/scanner' && (scanner || guide)) || (to === '/academy' && academy)
                     ? 'current'
                     : ''
                 }
@@ -229,13 +236,15 @@ function Workspace({ auth, owner }) {
                 {tr(text)}
               </NavLink>
             ))}
-            <Link className="mobileSettings" to="/notes" onClick={() => setOpen(false)}>
-              {tr('Field guide')}
-            </Link>
+            {showScanTools && (
+              <Link className="mobileSettings" to="/notes" onClick={() => setOpen(false)}>
+                {tr('Field guide')}
+              </Link>
+            )}
             <Link className="mobileSettings" to="/settings" onClick={() => setOpen(false)}>
               {tr('Settings')}
             </Link>
-            {!scanner && privacyControl}
+            {showScanTools && !scanner && privacyControl}
             <div className="mobileLanguage">{languageControl}</div>
           </nav>
           <div className="controls">
@@ -255,7 +264,7 @@ function Workspace({ auth, owner }) {
             <Link className="icon-button gear" aria-label={tr('Settings')} to="/settings">
               <Settings />
             </Link>
-            {privacyControl}
+            {showScanTools && privacyControl}
             <div className="headerAuth">
               {languageControl}
               <AccountLink user={user} close={() => setOpen(false)} />
@@ -323,7 +332,13 @@ function Workspace({ auth, owner }) {
             <Route path="/academy" element={<Navigate replace to="/academy/lessons" />} />
             <Route
               path="/academy/:kind/:id?"
-              element={<Academy key={pathname} {...{ rows, record }} />}
+              element={
+                auth.account || !pathname.startsWith('/academy/quizzes/') ? (
+                  <Academy key={pathname} {...{ rows, record, recordQuiz }} />
+                ) : (
+                  <p role="status">{tr('Loading…')}</p>
+                )
+              }
             />
             <Route
               path="/dashboard"
@@ -353,19 +368,27 @@ function Workspace({ auth, owner }) {
         </Suspense>
       </main>
       <footer className="wrap">
-        <span>
-          <ShieldAlert size={18} aria-hidden="true" />{' '}
-          {tr('Checks can miss threats. Verify the source independently.')}
-        </span>
+        {showScanTools ? (
+          <span>
+            <ShieldAlert size={18} aria-hidden="true" />{' '}
+            {tr('Checks can miss threats. Verify the source independently.')}
+          </span>
+        ) : (
+          <span>{tr('PhishingShield')} · {tr(academy ? 'Academy' : 'Simulation lab')}</span>
+        )}
         <div className="footerTools">
-          <Link to="/practice">
-            <FlaskConical size={16} aria-hidden="true" />
-            {tr('Practice lab')}
-          </Link>
-          <Link to="/notes">
-            <BookOpen size={16} aria-hidden="true" />
-            {tr('Field guide')}
-          </Link>
+          {!scanner && !guide && !simulation && (
+            <Link to="/practice">
+              <FlaskConical size={16} aria-hidden="true" />
+              {tr('Practice lab')}
+            </Link>
+          )}
+          {showScanTools && (
+            <Link to="/notes">
+              <BookOpen size={16} aria-hidden="true" />
+              {tr('Field guide')}
+            </Link>
+          )}
 
           <button
             onClick={() => document.querySelector('#commands')?.dispatchEvent(new Event('open-menu'))}

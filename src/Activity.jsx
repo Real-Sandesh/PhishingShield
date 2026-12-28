@@ -16,7 +16,7 @@ import {
   LockKeyhole,
   Palette,
 } from 'lucide-react'
-import { catalog, findItem, names, summarize, total, progressKey } from './academy/progress'
+import { catalog, findItem, lessonQuiz, relatedLesson, names, summarize, total, progressKey } from './academy/progress'
 import { readHistory, saveHistory } from './components/detection/history'
 import { labels } from './components/detection/riskSummary'
 import RiskResults from './components/detection/RiskResults'
@@ -27,6 +27,8 @@ function describe(r) {
   return r.type ? tr(labels[r.type]) + ' ' + tr('scan') : findItem(r.kind, r.id).title
 }
 function outcome(r) {
+  if (r.kind === 'lessons' && lessonQuiz(r.id)) return tr('Lesson read')
+  if (r.answers) return tr('In progress') + ' · ' + r.answers.length + '/' + r.max
   return r.type
     ? tr(r.level + ' risk') + ' · ' + r.score + '/100'
     : r.max
@@ -163,7 +165,7 @@ export function Dashboard({ owner, rows, user, labStats }) {
   const recent = combined(rows, scans).slice(0, 5)
   const badges = [
     [BookOpen, 'First step', 'Complete a lesson', counts.lessons > 0],
-    [Award, 'Full marks', 'Ace a quiz', counts.quizzes > 0],
+    [Award, 'Full marks', 'Ace a quiz', rows.some(r => r.kind === 'quizzes' && !r.answers && r.score === r.max)],
     [ShieldCheck, 'Scam spotter', 'Solve every scenario', counts.scenarios === catalog.scenarios.length],
     [Trophy, 'Graduate', 'Complete all activities', done === total],
   ]
@@ -197,7 +199,7 @@ export function Dashboard({ owner, rows, user, labStats }) {
           </div>
           <progress max={total} value={done} aria-label={tr('Academy progress')} />
           <p>
-            {done} {tr('of')} {total} {tr('complete. Quizzes and scenarios count at full marks.')}
+            {done} {tr('of')} {total} {tr('complete. Answer every quiz question to finish. Scenarios require a correct answer.')}
           </p>
           {Object.entries(counts).map(([kind, n]) => (
             <Link className="row category" to={'/academy/' + kind} key={kind}>
@@ -329,7 +331,7 @@ function SavedHistory({ owner, rows, update }) {
     return (
       <>
         <button onClick={() => show(null)}>{tr('← Back to history')}</button>
-        <RiskResults result={report} />
+        <RiskResults result={report} lesson={findItem('lessons', relatedLesson(report))} />
       </>
     )
   return (

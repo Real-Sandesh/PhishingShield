@@ -119,8 +119,8 @@ export default function Practice() {
           )
         )}
       </div>
-      <Link className="text-link" to="/detection">
-        {tr('Check a URL')}
+      <Link className="text-link" to="/academy/lessons">
+        {tr('Back to Academy')}
       </Link>
     </section>
   )

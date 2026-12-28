@@ -294,6 +294,11 @@ progress::-moz-progress-bar {
 .toolbar select:first-of-type {
   margin-left: auto;
 }
+.curriculum .quizProgress {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
 .curriculum .tile {
   display: grid;
   grid-template-columns: 1fr 136px 106px;

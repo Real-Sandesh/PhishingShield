@@ -1,6 +1,5 @@
 import PracticeAccount from './PracticeAccount'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   Play,
@@ -18,7 +17,6 @@ import {
   MousePointerClick,
   Copy,
   Check,
-  BookOpen,
 } from 'lucide-react'
 import { tr, getLanguage } from '../i18n'
 import { platforms, scenarios } from './scenarios'
@@ -127,10 +125,6 @@ function Participant({ run, act, standalone = false }) {
                   <li key={flag}>{tr(flag)}</li>
                 ))}
               </ul>
-              <Link className="inline" to="/academy/lessons/fake-websites">
-                <BookOpen size={16} />
-                {tr('Review lesson')}
-              </Link>
             </>
           )}
         </div>

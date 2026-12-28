@@ -9,6 +9,17 @@ export const total = Object.values(catalog).flat().length
 export function findItem(kind, id) {
   return Object.hasOwn(catalog, kind) && catalog[kind].find((item) => item.id === id)
 }
+export const lessonQuiz = (id) => quizzes.find((quiz) => quiz.lessonId === id)
+
+// A partial attempt stores original option indices so shuffling never changes the score.
+export function saveAnswer(rows, quiz, answers, time) {
+  const max = quiz.questions.length
+  const score = answers.filter((answer, i) => answer === quiz.questions[i].correctAnswer).length
+  const attempt = { kind: 'quizzes', id: quiz.id, time, score, max }
+  if (answers.length < max) attempt.answers = answers
+  return [attempt, ...rows.filter(row => !(row.kind === 'quizzes' && row.id === quiz.id && row.answers))]
+}
+
 export function loadProgress(owner) {
   if (!owner) return []
   try {
@@ -27,15 +38,42 @@ export function loadProgress(owner) {
         const item = findItem(row.kind, row.id)
         if (!item) return false
         const max = item.questions?.length ?? (row.kind === 'lessons' ? 0 : 1)
+        if ('answers' in row) {
+          if (row.kind !== 'quizzes' || !Array.isArray(row.answers) ||
+              !row.answers.length || row.answers.length >= max ||
+              !row.answers.every((a, i) => Number.isInteger(a) && a >= 0 && a < item.questions[i].options.length))
+            return false
+          if (row.score !== row.answers.filter((a, i) => a === item.questions[i].correctAnswer).length)
+            return false
+        }
         return Number.isInteger(row.score) && row.score >= 0 && row.score <= max && row.max === max
       })
-      .map(({ kind, id, time, score, max }) => ({ kind, id, time, score, max }))
+      .map(({ kind, id, time, score, max, answers }) => ({
+        kind, id, time, score, max, ...(answers ? { answers } : {}),
+      }))
   } catch {
     return []
   }
 }
 export function summarize(rows) {
-  const passed = new Set(rows.filter((r) => r.score === r.max).map((r) => r.kind + '/' + r.id))
+  const passed = new Set()
+  const drafts = new Map()
+  for (const row of rows) {
+    if (row.kind === 'quizzes') {
+      const quiz = findItem('quizzes', row.id)
+      if (!quiz) continue
+      if (row.answers) {
+        if (!drafts.has(row.id)) drafts.set(row.id, row)
+      } else if (row.max === quiz.questions.length) {
+        passed.add('quizzes/' + row.id)
+        passed.add('lessons/' + quiz.lessonId)
+      }
+    } else if (row.score === row.max && !(row.kind === 'lessons' && lessonQuiz(row.id))) {
+      // Older versions let students mark a linked lesson complete before taking its quiz.
+      passed.add(row.kind + '/' + row.id)
+    }
+  }
+  const draft = (kind, id) => drafts.get(kind === 'lessons' ? lessonQuiz(id)?.id : kind === 'quizzes' ? id : null)
   const complete = (kind, id) => passed.has(kind + '/' + id)
   const counts = Object.fromEntries(
     Object.entries(catalog).map(([kind, items]) => [
@@ -43,7 +81,7 @@ export function summarize(rows) {
       items.filter((item) => complete(kind, item.id)).length,
     ]),
   )
-  const quizzesTaken = rows.filter((r) => r.kind === 'quizzes')
+  const quizzesTaken = rows.filter((r) => r.kind === 'quizzes' && !r.answers)
   const accuracy = quizzesTaken.length
     ? Math.round(
         (100 * quizzesTaken.reduce((n, r) => n + r.score, 0)) /
@@ -54,9 +92,11 @@ export function summarize(rows) {
     items.filter((item) => !complete(kind, item.id)).map((item) => ({ kind, ...item })),
   )
   const retry = remaining.find((item) => rows.some((r) => r.kind === item.kind && r.id === item.id))
-  const target = retry || remaining[0]
+  const resume = drafts.values().next().value
+  const target = resume ? { kind: 'quizzes', ...findItem('quizzes', resume.id) } : retry || remaining[0]
   return {
     complete,
+    draft,
     counts,
     accuracy,
     done: passed.size,
