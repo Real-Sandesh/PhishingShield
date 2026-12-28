@@ -20,6 +20,9 @@ export function saveAnswer(rows, quiz, answers, time) {
   return [attempt, ...rows.filter(row => !(row.kind === 'quizzes' && row.id === quiz.id && row.answers))]
 }
 
+// These quizzes originally had three questions. Their order and options are unchanged.
+const originalQuizzes = new Set(['phishing-basics', 'email-spotting', 'fake-websites'])
+
 export function loadProgress(owner) {
   if (!owner) return []
   try {
@@ -38,18 +41,23 @@ export function loadProgress(owner) {
         const item = findItem(row.kind, row.id)
         if (!item) return false
         const max = item.questions?.length ?? (row.kind === 'lessons' ? 0 : 1)
+        const original = row.kind === 'quizzes' && originalQuizzes.has(row.id) && row.max === 3
+        if (row.max !== max && !original) return false
         if ('answers' in row) {
           if (row.kind !== 'quizzes' || !Array.isArray(row.answers) ||
-              !row.answers.length || row.answers.length >= max ||
+              !row.answers.length || row.answers.length >= row.max ||
               !row.answers.every((a, i) => Number.isInteger(a) && a >= 0 && a < item.questions[i].options.length))
             return false
           if (row.score !== row.answers.filter((a, i) => a === item.questions[i].correctAnswer).length)
             return false
         }
-        return Number.isInteger(row.score) && row.score >= 0 && row.score <= max && row.max === max
+        return Number.isInteger(row.score) && row.score >= 0 && row.score <= row.max
       })
       .map(({ kind, id, time, score, max, answers }) => ({
-        kind, id, time, score, max, ...(answers ? { answers } : {}),
+        kind, id, time, score,
+        // Keep historical scores on their original scale. Resume drafts on the expanded quiz.
+        max: answers ? findItem(kind, id).questions.length : max,
+        ...(answers ? { answers } : {}),
       }))
   } catch {
     return []

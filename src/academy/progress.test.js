@@ -13,14 +13,34 @@ test('course contents have valid unique IDs, answers and lesson links', () => {
     }
   }
 })
+test('each lesson has one timed quiz with unique prompts and valid choices', () => {
+  const sizes = { '8 min': 10, '9 min': 12, '10 min': 13, '12 min': 15 }
+  const prompts = new Set()
+  for (const lesson of catalog.lessons) {
+    const linked = catalog.quizzes.filter(q => q.lessonId === lesson.id)
+    assert.equal(linked.length, 1)
+    const { questions } = linked[0]
+    assert.equal(questions.length, sizes[lesson.duration])
+    assert.equal(new Set(questions.map(q => q.id)).size, questions.length)
+    for (const q of questions) {
+      assert.ok(!prompts.has(q.question), q.question)
+      prompts.add(q.question)
+      assert.ok(q.options.length >= 3 && q.options.length <= 4)
+      assert.equal(new Set(q.options).size, q.options.length)
+      assert.ok(q.explanation.trim())
+    }
+  }
+  assert.equal(prompts.size, 95)
+})
 test('retries affect accuracy but never double-count progress', () => {
-  const quiz = { kind: 'quizzes', id: catalog.quizzes[0].id, max: 3, score: 3 }
-  const failed = { ...quiz, score: 1 }
+  const max = catalog.quizzes[0].questions.length
+  const quiz = { kind: 'quizzes', id: catalog.quizzes[0].id, max, score: max }
+  const failed = { ...quiz, score: 3 }
   assert.equal(summarize([]).accuracy, null)
   assert.equal(summarize([failed]).done, 2)
   assert.equal(summarize([failed]).complete('lessons', 'intro-phishing'), true)
   assert.equal(summarize([failed, quiz, quiz]).done, 2)
-  assert.equal(summarize([failed, quiz]).accuracy, 67)
+  assert.equal(summarize([failed, quiz]).accuracy, 65)
   const rows = Object.entries(catalog).flatMap(([kind, items]) =>
     items.map(({ id, questions }) => ({ kind, id, max: questions?.length ?? 1, score: questions?.length ?? 1 })),
   )
@@ -62,9 +82,9 @@ test('untrusted browser records cannot earn progress', (t) => {
       getItem: () =>
         JSON.stringify([
           valid,
-          draft,
+          { ...draft, max: 3 },
           { ...draft, answers: [99] },
-          { ...draft, answers: [0, 0, 0] },
+          { ...draft, answers: Array(draft.max).fill(0) },
           { ...draft, answers: [] },
           null,
           { ...valid, kind: 'constructor' },

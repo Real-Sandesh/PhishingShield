@@ -46,8 +46,9 @@ const assert = require('node:assert/strict')
       await page.getByRole('button', { name: 'Scan URL' }).click()
       await page.locator('.verdict').waitFor()
       await page.goto(base + '/academy/lessons/password-safety')
-      await page.getByText('Mark complete').click()
-      await page.getByText('Lesson completed').waitFor()
+      await page.getByText('Take quiz').click()
+      await page.locator('.option').first().click()
+      await page.getByText('Next question').waitFor()
     }
     const guestHistory = async () => {
       await page.goto(base + '/history?report=123')

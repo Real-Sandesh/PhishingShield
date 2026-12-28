@@ -37,7 +37,7 @@ The sample starts with `paypal.com`, but the host ends in `account-review.test`.
 | --- | --- |
 | **Scanner** | Analyze a URL, email, or SMS. Decode a QR image locally and review its destination before scanning. Check a list of URLs in Batch. |
 | **Reports** | Inspect individual findings, compare hostnames, and review redirects. Copy a summary or download redacted JSON. |
-| **Academy** | Work through eight lessons, three quizzes, and five scenarios. Signed-in learners can resume at the next unanswered question. Answering every question completes the quiz and its linked lesson, regardless of score. Return to the Academy to choose another topic. |
+| **Academy** | Work through eight lessons, eight quizzes with 95 questions, and five scenarios. The time estimates are self-paced. Signed-in learners can resume at the next unanswered question. Answering every question completes the quiz and its linked lesson, regardless of score. Return to the Academy to choose another topic. |
 | **Simulation Lab** | Compare a message with an official address in **Spot the signs**, or run a fictional sign-in exercise across two browser tabs. |
 | **Dashboard and History** | Review saved scans, track progress, and find the next activity. Search or delete individual records. |
 | **Settings** | Switch between English and Nepali, choose a theme, enable private scans, or manage saved data. |

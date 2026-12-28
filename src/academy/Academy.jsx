@@ -55,7 +55,7 @@ export default function Academy({ rows, record, recordQuiz }) {
           {tr('All')} {tr(name.toLowerCase())}
         </Link>
         {kind === 'lessons' ? (
-          <Lesson item={item} record={record} finished={complete(kind, id)} attempt={draft(kind, id)} />
+          <Lesson item={item} finished={complete(kind, id)} attempt={draft(kind, id)} />
         ) : (
           <Challenge {...{ item, kind, record, recordQuiz }} attempt={draft(kind, id)} />
         )}
@@ -127,6 +127,7 @@ export default function Academy({ rows, record, recordQuiz }) {
         {list.map((x) => {
           const Icon = icons[x.icon] || Symbol
           const finished = complete(kind, x.id)
+          const duration = x.questions ? findItem('lessons', x.lessonId).duration : x.duration
           const attempt = draft(kind, x.id)
           const tried = kind !== 'lessons' && rows.some((r) => r.kind === kind && r.id === x.id)
           return (
@@ -155,7 +156,7 @@ export default function Academy({ rows, record, recordQuiz }) {
               </h2>
               <p>{tr(x.description || x.context.split('. ')[0] + '.')}</p>
               <div className="row bottom">
-                {tr(attempt ? 'Resume quiz' : finished ? 'Review' : tried ? 'Try again' : x.duration || 'Start')}
+                {tr(attempt ? 'Resume quiz' : finished ? 'Review' : tried ? 'Try again' : duration || 'Start')}
                 <ArrowRight size={17} />
               </div>
             </Link>
@@ -166,8 +167,7 @@ export default function Academy({ rows, record, recordQuiz }) {
     </>
   )
 }
-function Lesson({ item, record, finished, attempt }) {
-  const [completedHere, setCompletedHere] = useState(false)
+function Lesson({ item, finished, attempt }) {
   const lesson = getLanguage() === 'ne' ? (versions[item.id] ?? item) : item
   const quiz = lessonQuiz(item.id)
   return (
@@ -175,7 +175,7 @@ function Lesson({ item, record, finished, attempt }) {
       <h1>{tr(item.title)}</h1>
       <span className="inline">
         <Clock3 size={15} />
-        {tr(item.duration)} · {tr(item.level)}
+        {tr(item.duration)} · {tr(item.level)} · {tr(quiz.questions.length + ' questions')}
       </span>
       <div className="prose">
         {lesson.content.map((block, i) =>
@@ -204,30 +204,17 @@ function Lesson({ item, record, finished, attempt }) {
         ))}
       </section>
       <div className="lessonActions">
-        {finished || completedHere ? (
+        {finished && (
           <strong className="lessonDone" role="status">
             <CheckCircle2 size={18} aria-hidden="true" />
             {tr('Lesson completed')}
           </strong>
-        ) : quiz ? null : (
-          <button
-            className="primary"
-            onClick={() => {
-              setCompletedHere(true)
-              record('lessons', item.id)
-            }}
-          >
-            <CheckCircle2 size={18} aria-hidden="true" />
-            {tr('Mark complete')}
-          </button>
         )}
-        {quiz && (
-          <Link className="primary" to={'/academy/quizzes/' + quiz.id}>
-            <GraduationCap size={19} aria-hidden="true" />
-            {tr(attempt ? 'Resume quiz' : 'Take quiz')}
-            {attempt && ' · ' + attempt.answers.length + '/' + attempt.max}
-          </Link>
-        )}
+        <Link className="primary" to={'/academy/quizzes/' + quiz.id}>
+          <GraduationCap size={19} aria-hidden="true" />
+          {tr(attempt ? 'Resume quiz' : 'Take quiz')}
+          {attempt && ' · ' + attempt.answers.length + '/' + attempt.max}
+        </Link>
         <Link className="secondary lessonNext" to="/academy/lessons">
           <ArrowLeft size={18} aria-hidden="true" />
           {tr('Back to Academy')}
@@ -276,6 +263,12 @@ function Challenge({ item, kind, record, recordQuiz, attempt }) {
   return (
     <article>
       <h1>{tr(item.title)}</h1>
+      {quiz && (
+        <span className="inline">
+          <Clock3 size={15} aria-hidden="true" />
+          {tr('Estimated time')} · {tr(findItem('lessons', item.lessonId).duration)}
+        </span>
+      )}
       <div className="row">
         <span>
           {tr(quiz ? 'Question ' + (index + 1) + ' of ' + questions.length : 'What would you do?')}

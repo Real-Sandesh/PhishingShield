@@ -204,7 +204,7 @@ export const lessons = [
     description:
       'Create strong passwords, manage them securely, and understand why password reuse is dangerous.',
     level: 'Beginner',
-    duration: '7 min',
+    duration: '8 min',
     icon: 'Lock',
     content: [
       {
