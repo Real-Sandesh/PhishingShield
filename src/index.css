@@ -484,6 +484,10 @@ footer span svg {
   flex: none;
   color: var(--accent);
 }
+.footerTools:has(a[href="/privacy"]) {
+  flex-wrap: wrap;
+  justify-content: center;
+}
 .footerTools {
   gap: 4px;
 }

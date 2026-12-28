@@ -32,6 +32,7 @@ export function deploymentConfig(backend) {
     ],
     rewrites: [
       { source: '/api/auth/:path*', destination: backend ? backend + '/api/auth/:path*' : '/api/cloud-auth?action=:path*' },
+      { source: '/privacy', destination: '/privacy.html' },
       { source: '/((?!api(?:/|$)|assets/|.*\\.[^/]+$).*)', destination: '/index.html' },
     ],
   }

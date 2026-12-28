@@ -28,6 +28,9 @@ export default defineConfig({
       },
     },
   ],
+  build: {
+    rolldownOptions: { input: ['index.html', 'privacy.html'] },
+  },
   server: {
     headers: {
       'X-Frame-Options': 'DENY',

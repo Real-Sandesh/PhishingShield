@@ -377,6 +377,7 @@ function Workspace({ auth, owner }) {
           <span>{tr('PhishingShield')} · {tr(academy ? 'Academy' : 'Simulation lab')}</span>
         )}
         <div className="footerTools">
+          {home && <a href="/privacy">{tr('Privacy Policy')}</a>}
           {!scanner && !guide && !simulation && (
             <Link to="/practice">
               <FlaskConical size={16} aria-hidden="true" />

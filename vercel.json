@@ -58,6 +58,10 @@
       "destination": "/api/cloud-auth?action=:path*"
     },
     {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
       "source": "/((?!api(?:/|$)|assets/|.*\\.[^/]+$).*)",
       "destination": "/index.html"
     }

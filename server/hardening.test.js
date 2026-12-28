@@ -76,7 +76,8 @@ test('Vercel generator validates the backend and preserves the OAuth callback pa
 })
 test('Vercel routing excludes APIs and files, and uses the static security policy',()=>{
  const config=JSON.parse(readFileSync('vercel.json','utf8'))
- const [auth,spa]=config.rewrites
+ const [auth,privacy,spa]=config.rewrites
+ assert.deepEqual(privacy, {source:'/privacy',destination:'/privacy.html'})
  const backend=auth.destination.startsWith('https://')?new URL(auth.destination).origin:undefined
  assert.deepEqual(config,deploymentConfig(backend))
  assert.equal(auth.source,'/api/auth/:path*')

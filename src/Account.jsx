@@ -339,6 +339,7 @@ export default function Account({ account, error, logout, language, choose, subm
         <LockKeyhole size={17} />
         {tr('Scan history and Academy progress are saved in this browser only while signed in.')}
       </div>
+      <a className="inline" href="/privacy">{tr('Privacy Policy')}</a>
       <Language {...{ language, choose }} />
     </section>
   )
