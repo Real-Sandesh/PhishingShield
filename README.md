@@ -151,7 +151,7 @@ npm audit
 `verify` runs lint, Node tests, the production build, and checks for exposed secrets in the build and Git. The production preview uses a temporary local API and an in-memory account database. It tests offline recovery, registration, saved activity, and cross-tab logout.
 
 ### Interface checks
-
+ 
 With Chrome installed and `npm run dev` running, open a second terminal.
 
 | Command | Coverage |
