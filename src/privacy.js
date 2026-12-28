@@ -12,7 +12,7 @@ try {
 }
 
 function updateLanguage() {
-  const nepali = location.hash === '#ne'
+  const nepali = document.querySelector('#ne:target, #ne :target') !== null
   document.documentElement.lang = nepali ? 'ne' : 'en'
   document.title = (nepali ? 'गोपनीयता नीति' : 'Privacy Policy') + ' · PhishingShield'
 }

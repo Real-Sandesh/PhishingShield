@@ -14,21 +14,21 @@
 .policy header nav {
   display: flex;
 }
-.policy nav a {
+.policy header nav a {
   font-size: 14px;
   padding-inline: 9px;
 }
 .policy article {
   scroll-margin-top: 90px;
 }
-.policy #ne, .policy:has(#ne:target) #en {
+.policy #ne, .policy:has(#ne:target, #ne :target) #en {
   display: none;
 }
-.policy:has(#ne:target) #ne {
+.policy:has(#ne:target, #ne :target) #ne {
   display: block;
 }
-.policy:not(:has(#ne:target)) a[href="#en"],
-.policy:has(#ne:target) a[href="#ne"] {
+.policy:not(:has(#ne:target, #ne :target)) a[href="#en"],
+.policy:has(#ne:target, #ne :target) a[href="#ne"] {
   background: var(--tint);
   color: var(--accent);
   font-weight: 600;
@@ -48,7 +48,26 @@
   border-radius: 10px;
   background: var(--surface);
 }
+.policy-index {
+  margin-top: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.policy-index div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 4px;
+}
+.policy-index a {
+  padding-block: 6px;
+}
+.policy h2:target {
+  color: var(--accent);
+}
 .policy h2 {
+  scroll-margin-top: 20px;
   margin: 28px 0 10px;
 }
 .policy p {
@@ -74,7 +93,7 @@
   .policy .policy-bar {
     width: calc(100% - 28px);
   }
-  .policy nav a {
+  .policy header nav a {
     padding-inline: 6px;
   }
 }
