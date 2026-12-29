@@ -1,84 +1,138 @@
-# PhishingShield
+<p align="center">
+  <img src="public/phishingshield.svg" width="72" alt="">
+</p>
 
-PhishingShield checks links, emails, SMS messages, and QR codes for signs of phishing. It explains the warning signs, suggests what to do next, and lets you practice recognizing similar scams in English or Nepali.
+<h1 align="center">PhishingShield</h1>
 
-**Local scans run in your browser.** You can try the scanner, Academy, and simulations without an account or API keys.
+<p align="center">
+  Check suspicious links and messages, see what triggered the warning, and practice spotting scams in English or Nepali.
+</p>
 
-[Quick start](#quick-start) · [Privacy](#privacy-and-history) · [Configuration](#configuration) · [Testing](#verification) · [Deployment](#deployment) · [Security](SECURITY.md)
+<p align="center">
+  <strong><a href="https://getphishingshield.vercel.app/">Open the scanner</a></strong>
+  &nbsp; · &nbsp; <a href="https://getphishingshield.vercel.app/academy/lessons">Explore the Academy</a>
+  &nbsp; · &nbsp; <a href="#quick-start">Run locally</a>
+  &nbsp; · &nbsp; <a href="#privacy-and-saved-data">Privacy</a>
+</p>
 
-## Quick Start
+## Can you spot the real domain?
 
-Install **Node.js 24.x** and **npm**. From the repository root, run
+Compare `www.paypal.com` with `paypal.com.account-review.test`. Both contain the same familiar name. In the second address, **`account-review.test`** is the domain, and `paypal.com` is a subdomain. The sample uses a fictional `.test` address.
+
+<p align="center">
+  <img src="docs/scanner-examples.png" width="800" alt="Five scanner examples. The mock sign-in highlights account-review.test, while the PayPal example highlights paypal.com.">
+</p>
+
+Try it yourself without an account, API keys, or a visit to either site.
+
+1. Open **Try an example** and choose **Mock sign-in**. The address appears in the scanner.
+2. Leave **Live checks** off and select **Scan URL**. Look for the highlighted domain and the findings that contributed to the score.
+3. Expand **Compare domains** and enter `paypal.com`. Then choose **Scan another** and repeat with the **PayPal** example.
+
+<details>
+<summary><strong>See the sample report and learn how to read the score</strong></summary>
+
+<p align="center">
+  <img src="docs/scan-report.png" width="640" alt="Mock sign-in report with a score of 95 out of 100, the actual domain, recovery guidance, and three warning signs.">
+</p>
+
+The local scanner assigns points to distinct warning signs and caps the total at 100. The mock sign-in scores **95/100** for a misleading subdomain, possible impersonation, and unencrypted HTTP. The score measures the strength of the signals the scanner found. It does not estimate the probability of fraud.
+
+| Score | Result | How to use it |
+| --- | --- | --- |
+| 0–29 | Low risk | Few signals matched. Verify the destination before sharing sensitive information. |
+| 30–59 | Suspicious | Read the findings and confirm the request through a separate channel. |
+| 60–100 | High risk | Avoid the link. Use the official app or a trusted bookmark. |
+
+Live reports also show confidence, which reflects how much evidence was available. Even a low score can miss a threat.
+
+</details>
+
+## Quick start
+
+Install **Node.js 24.x** with npm. To start from a fresh checkout, run
 
 ```sh
+git clone https://github.com/Real-Sandesh/phishingshield.git
+cd phishingshield
 npm ci
 npm run dev
 ```
 
-Open [localhost:5174](http://localhost:5174/). The development command starts the Vite frontend and the Node API together. Vite forwards requests under `/api` to `127.0.0.1:8791`. Stop both with **Ctrl+C**.
+Open [localhost:5174](http://localhost:5174/). Vite serves the app and forwards `/api` requests to the Node server at `127.0.0.1:8791`. **Ctrl+C** stops both. If PowerShell blocks `npm`, use `npm.cmd`.
 
-On Windows, use `npm.cmd` in place of `npm` if PowerShell blocks the npm script.
-
-### Try your first scan
-
-1. Open **Try an example** and select **Mock sign-in**.
-2. Choose **Scan URL**. Leave live checks off.
-3. Expand **URL Heuristics** and **Compare domains**. Enter `paypal.com` to compare it with the sample hostname.
-
-The sample starts with `paypal.com`, but the host ends in `account-review.test`. The familiar name is a subdomain. The report also flags the unencrypted connection. Try the **PayPal** example next and compare the two reports.
-
-<p align="center">
-  <img src="docs/scan-report.png" width="640" alt="PhishingShield scores the fictional sign-in link 95 out of 100 and flags a misleading subdomain, possible impersonation, and unencrypted HTTP.">
-</p>
+The default setup supports browser scans, the Academy, simulations, and local accounts. You can skip `.env` unless you want [optional integrations](#configuration).
 
 ## Explore the app
 
-| Tool | What you can do |
+| If you want to… | Start here |
 | --- | --- |
-| **Scanner** | Analyze a URL, email, or SMS. Decode a QR image locally and review its destination before scanning. Check a list of URLs in Batch. |
-| **Reports** | Inspect individual findings, compare hostnames, and review redirects. Copy a summary or download redacted JSON. |
-| **Academy** | Work through ten lessons, ten quizzes with 125 questions, and five scenarios. The time estimates are self-paced. Signed-in learners can resume at the next unanswered question. Answering every question completes the quiz and its linked lesson, regardless of score. Return to the Academy to choose another topic. |
-| **Simulation Lab** | Compare a message with an official address in **Spot the signs**, or run a fictional sign-in exercise across two browser tabs. |
-| **Dashboard and History** | Review saved scans, track progress, and find the next activity. Search or delete individual records. |
-| **Settings** | Switch between English and Nepali, choose a theme, enable private scans, or manage saved data. |
+| Check a message | **Email** and **SMS** highlight suspicious phrases in context. Expand a finding to see why it matters. |
+| Check a destination | **URL** breaks down the hostname. **QR code** decodes an uploaded image locally. **Batch** checks up to 25 URLs, one per line. |
+| Save or act on a result | Copy a summary, download a PDF or redacted JSON, or open **I already clicked a link** for recovery steps. |
+| Practice a decision | Try **Practice lab** for short challenges or **Simulation** for interactive exercises using fictional data. |
+| Decide what to study next | **Dashboard** shows your weekly activity, learning streak, quiz scores, common warning signs, and a topic to revisit. |
+| Change the interface | **Settings** offers English and नेपाली, light and dark themes, and a system theme option. |
 
-Press **Ctrl+K** or **⌘K** to open commands. Press **/** to focus the scanner.
+**Keyboard shortcuts** · `Ctrl+K` or `⌘K` opens the command menu. Press `/` to focus the scanner.
 
-### How to read a score
+### Academy
 
-| Score | Result | Suggested next step |
-| --- | --- | --- |
-| 0–29 | Low risk | Confirm the sender and destination before sharing sensitive information. |
-| 30–59 | Suspicious | Review the findings and verify the request through a separate channel. |
-| 60–100 | High risk | Avoid the link. Open the official app or use a trusted bookmark. |
+**10 lessons · 10 quizzes · 125 questions · 5 scenarios**
 
-The scanner adds points for distinct warning signs and caps the result at 100. A score of 95 does **not** mean a 95% probability of phishing. A low score can miss threats. Live-check confidence describes how much evidence was available.
+Follow the learning roadmap or choose a topic. The two Nepal-focused lessons each include 15 questions with explanations in English and Nepali.
 
-### Practice safely
-
-The **Two VMs** exercise uses browser panels that share the same origin. They do not provide operating-system isolation. Type or paste fictional details. VM 2 clears both entries before sending a scripted submission event. VM 1 displays the time and a fixed mask. Only Gmail, Yahoo, Outlook, Hotmail and iCloud provider labels can appear beside the mask.
-
-Official addresses appear as text. Fictional phishing destinations use reserved `.test` hosts. The round resets when you leave or start over, and the session score clears on reload.
-
-## Privacy and history
-
-Deleting History entries removes reports and hides Academy entries from the activity list on that device. Progress, quiz drafts, achievements and aggregate local scan counts are independent. Existing installations start counting from the reports still saved. Settings → Reset progress removes local Academy results. Clear all data also removes local totals.
-
-| Mode | What happens to your data |
+| Lesson | Practice |
 | --- | --- |
-| **Local scan** | The browser analyzes the input without contacting the destination. QR images, messages, and batches stay on the device. |
-| **Live URL check** | Choosing **Include live checks** sends a public URL to the backend. The destination and redirects can see the request. DNS, domain registration, and configured reputation services may receive eligible addresses or hostnames. |
-| **Guest** | Scan history and Academy attempts are not saved. Theme, language, and private scan preferences apply to the browser. |
-| **Signed in** | This browser keeps Academy records and the six most recent eligible local scans for the account. Scan records contain finding IDs, timestamps, and input types. Original submissions, batches, and live reports are excluded. |
-| **Private scans** | Live checks and new scan records are disabled. Signed-in Academy progress still saves. |
+| [QR payments in Nepal](https://getphishingshield.vercel.app/academy/lessons/qr-nepal) | Check a shop’s QR sticker, confirm the payee and amount, and recognize a fake refund request. |
+| [Foreign employment offers in Nepal](https://getphishingshield.vercel.app/academy/lessons/jobs-nepal) | Verify a recruiter, compare an offer with a contract, and spot suspicious deposit requests. |
 
-**Keep confidential URLs, reset links, and access tokens out of live checks.** Live inspections can follow redirects. The server briefly caches eligible root-only reports for up to 60 seconds.
+- **Progress.** Sign in to resume unfinished quizzes. Answering every question completes the quiz and its lesson regardless of score. Scenarios require a correct answer.
+- **Review.** Expand **Review missed questions** to retry just those questions. Practice leaves the saved score unchanged.
+- **Certificate.** Finish all 25 activities to download a PDF from the dashboard. It records self-paced completion and carries no independent accreditation.
+- **Offline use.** Open the production app once over HTTPS or localhost and let it finish loading. Reopen `/academy/lessons` offline or install the app from a supported browser’s menu. The [service worker](offline-worker.js) caches public files and excludes API responses. Offline guest progress is temporary.
 
-Signing out hides saved activity until the same account returns. Scan history stays local. On Supabase deployments, Settings → Sync now merges the latest completed quiz result and a successful scenario result when available. Use it on each device. Results live in account metadata. Remove the cloud copy separately before clearing local records on each device to avoid re-importing them. Anyone with access to the browser’s storage can inspect local records. On a shared computer, use a separate browser profile or clear your data in **Settings** before signing out.
+> [!IMPORTANT]
+> Use fictional details in **Two VMs**. The exercise runs in two browser panels on the same origin, with no operating-system isolation. The second panel clears the fields before sending a scripted event. The first displays a fixed mask, time, and an optional provider label. Reloading clears the simulation score.
 
-## Configuration
+## Privacy and saved data
 
-Only one local configuration file is used. Create `.env` in the repository root if you need custom settings. Add only missing entries to an existing file and restart the server after changes.
+**Local scans run in your browser.** The scanner can inspect a URL without contacting its destination. Messages, QR images, and batch inputs stay on your device.
+
+**Live URL checks are optional.** Enabling them sends the URL to the backend, which may contact the destination, follow redirects, and consult DNS, registration, and reputation providers. Eligible root-page reports can be cached for up to 60 seconds. Keep private URLs, reset links, and access tokens out of live checks.
+
+| Mode | What the app saves |
+| --- | --- |
+| Guest | Browser preferences. Scan history and Academy attempts are temporary. |
+| Signed in | Academy progress, aggregate scan counts, and up to six recent local scan summaries per account in this browser. Summaries contain timestamps, scan types, and finding IDs. They exclude original inputs, batches, and live reports. |
+| Private mode | Disables live checks and new scan records. Academy progress still saves for signed-in learners. |
+| Optional cloud sync | On Supabase deployments, **Settings → Sync now** merges completed results on demand. Use it on each device. Scan history, message text, and unfinished answers stay local. |
+
+### What happens when I clear history?
+
+**Clearing History preserves your learning progress.** Choose the control that matches what you want to remove.
+
+| Control | Effect |
+| --- | --- |
+| **History → Clear all history** | Removes saved scan reports and hides Academy entries from recent activity on this device. Keeps quiz drafts, scores, achievements, certificates, and dashboard totals. Individual and filtered deletions follow the same rule. |
+| **Settings → Reset progress** | Removes local Academy records and achievements. Keeps saved scans. |
+| **Settings → Clear all data** | Clears local activity, progress, scan totals, and preferences. The online account and cloud copy remain. |
+| **Settings → Remove cloud copy** | Removes synced results from the account. Local results remain on each device. |
+
+Sync stores the latest completed result per quiz and favors a successful scenario attempt when available. To start fresh everywhere, remove the cloud copy and reset progress on each device before syncing again. Signing out hides local records but leaves them in browser storage. Use a separate browser profile on shared computers.
+
+[Read the privacy policy](https://getphishingshield.vercel.app/privacy) · [Report a security concern](SECURITY.md)
+
+## Developer guide
+
+[Configuration](#configuration) · [Testing](#testing) · [Deployment](#deployment) · [Project structure](#project-structure)
+
+### Configuration
+
+For local development, place only the variables you need in the root `.env` and restart the server. Keep credentials out of Git, screenshots, frontend code, and all `VITE_` variables.
+
+<details>
+<summary><strong>Local origins, sign-in, and reputation services</strong></summary>
 
 ```dotenv
 APP_ORIGIN=http://localhost:5174
@@ -88,46 +142,20 @@ GOOGLE_CLIENT_SECRET=
 GOOGLE_SAFE_BROWSING_API_KEY=
 URLHAUS_AUTH_KEY=
 VIRUSTOTAL_API_KEY=
-# Legacy VirusTotal alias. Leave blank when using VIRUSTOTAL_API_KEY.
-VT_API_KEY=
 ```
 
-- **Origins** — `APP_ORIGIN` is the exact frontend origin without a trailing slash. Omit `PHISHGUARD_ORIGIN` to use that origin, or specify a comma-separated list of frontend origins for live checks.
-- **Google sign-in** — Set both Google client credentials on the backend. Local username and password accounts work without them.
-- **Optional reputation services** — [Google Safe Browsing](https://developers.google.com/safe-browsing/reference/rest/v5/urls/search), [URLhaus](https://urlhaus.abuse.ch/api/), and [VirusTotal](https://docs.virustotal.com/reference/url-info) use separate keys. Review each provider’s terms before enabling it. DNS, RDAP, TLS, and static page inspection work without these keys.
-
-Git ignores `.env` files and `server/data/`. Keep credentials out of browser code and variables prefixed with `VITE_`.
-
-<details>
-<summary><strong>Google OAuth and account storage</strong></summary>
-
-1. Configure a web application client in [Google Cloud](https://console.cloud.google.com/auth/clients).
-2. Use `http://localhost:5174` as the local origin. Register `http://localhost:5174/api/auth/google/callback` as the redirect URI.
-3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the private root `.env`. Restart the server and open [Sign in](http://localhost:5174/login).
-4. For production, use the public HTTPS frontend origin and register its exact `/api/auth/google/callback` URL.
-
-The Node API exchanges the authorization code using PKCE and verifies the ID token. Google identities and local accounts remain separate. Local registration requires a 15–128 character passphrase. Local password recovery is unavailable.
-
-SQLite stores profiles and salted scrypt password verifiers in `server/data/accounts.sqlite`. The database persists across restarts. Sessions expire after eight hours or when the API restarts. Only run `npm run accounts` in a private terminal because it displays user profiles.
+- Set `APP_ORIGIN` to the exact frontend origin without a trailing slash. `PHISHGUARD_ORIGIN` optionally overrides the live-check allowlist with comma-separated origins.
+- Local username and password accounts work without Google. Registration requires a 15–128 character passphrase. Local password recovery is unavailable.
+- For local Google sign-in, create a [Google web client](https://console.cloud.google.com/auth/clients) with origin `http://localhost:5174` and redirect URI `http://localhost:5174/api/auth/google/callback`. Set both Google credentials and restart. Google and local identities stay separate.
+- The Node API verifies Google ID tokens and uses PKCE for the authorization code exchange. SQLite stores profiles and salted scrypt password verifiers in `server/data/accounts.sqlite`. Sessions expire after eight hours or an API restart. Run `npm run accounts` only in a private terminal because it displays profiles.
+- DNS, RDAP, TLS, and static page checks work without reputation keys. Review the provider terms before enabling [Google Safe Browsing](https://developers.google.com/safe-browsing/reference/rest/v5/urls/search), [URLhaus](https://urlhaus.abuse.ch/api/), or [VirusTotal](https://docs.virustotal.com/reference/url-info). `VT_API_KEY` is a legacy alias for `VIRUSTOTAL_API_KEY`.
 
 </details>
 
-## Development
+<details>
+<summary><strong>Live inspection API and limits</strong></summary>
 
-The frontend uses React, React Router, and Vite. The backend uses Node’s HTTP server, SQLite, and the Google authentication library.
-
-| Location | Responsibility |
-| --- | --- |
-| [src/App.jsx](src/App.jsx) | Routing, navigation, preferences, and account-scoped state |
-| [src/components/detection](src/components/detection) | Scanner, domain analysis, QR input, scoring, and reports |
-| [src/academy](src/academy) · [src/simulation](src/simulation) | Lessons, quizzes, progress, and interactive training |
-| [server](server) | Authentication, SQLite, live inspection, and API tests |
-| [api](api) · [vercel.json](vercel.json) | Vercel functions, security headers, and routing |
-| [public](public) | Static assets, QR worker, and [jsQR license](public/vendor/jsQR-LICENSE.txt) |
-
-### Live inspection API
-
-`POST /api/check-url` accepts JSON with a public HTTP or HTTPS URL and explicit consent.
+`POST /api/check-url` accepts a JSON body with a public HTTP or HTTPS URL and explicit consent. The following is an example request body.
 
 ```json
 {
@@ -136,81 +164,89 @@ The frontend uses React, React Router, and Vite. The backend uses Node’s HTTP 
 }
 ```
 
-See [server/types.d.ts](server/types.d.ts) for the response contract. The server validates DNS answers, connects to a validated address, and rechecks each redirect. It inspects up to 256 KiB of static HTML without executing page scripts or submitting forms.
+The [handler](server/handler.js) validates the request. The inspection service checks DNS answers, connects to a validated address, and rechecks redirects. It reads up to 256 KiB of static HTML without running page scripts or submitting forms. See the [response types](server/types.d.ts).
 
-The handler allows up to eight redirects, six simultaneous inspections per process, and 12 requests per minute per socket address. Outbound requests have a five-second timeout and share a 14-second inspection deadline. A reverse proxy can cause multiple clients to share a limit.
+The service allows eight redirects, six concurrent inspections per process, and 12 requests per minute per socket address. Outbound requests have a five-second timeout within a shared 14-second deadline. Clients behind the same reverse proxy may share a limit.
 
-## Verification
+</details>
 
-Run these checks from the repository root.
+### Testing
 
-```sh
-npm run verify
-npm run test:production
-npm audit
-```
+Start with `npm run verify`. It runs lint, Node tests, the production build, and checks for exposed secrets in the build and Git history. Use `npm audit` separately to review dependencies.
 
-`verify` runs lint, Node tests, the production build, and checks for exposed secrets in the build and Git. The production preview uses a temporary local API and an in-memory account database. It tests offline recovery, registration, saved activity, and cross-tab logout.
+Browser suites use an installed copy of Chrome. Run the server in one terminal and the corresponding checks in another.
 
-### Interface checks
- 
-With Chrome installed and `npm run dev` running, open a second terminal.
+| Server | Command | Coverage |
+| --- | --- | --- |
+| `npm run dev` | `npm run test:browser` | Account flows, QR decoding, scanning, Academy, touch controls, and simulations |
+| `npm run dev` | `npm run test:layouts` | Responsive routes and Academy activities from 320 to 1920 pixels |
+| `npm run dev` | `npm run test:report` | Example selection, local-only scans, report layout, and accessibility |
+| `npm run dev` | `npm run test:accessibility` | Academy workflows, responsive checks, and axe audits on mobile and desktop |
+| `npm run dev` | `node check-language.cjs` | English and Nepali switching and persistence |
+| `npm run preview` after `npm run build` | `npm run test:features` | PDF downloads, quiz retries, history deletion, certificates, simulated sync, and offline lessons |
 
-| Command | Coverage |
-| --- | --- |
-| `npm run test:browser` | Accounts, QR decoding, scanning, Academy, touch controls, and simulation |
-| `npm run test:layouts` | Routes and Academy activities at widths from 320 to 1920 pixels |
-| `npm run test:report` | Report layout, accessibility, and local-only example scans |
-| `node check-language.cjs` | English and Nepali language switching and persistence |
+The feature suite expects `http://localhost:4173` by default. Set `DETECTION_URL` if the preview uses another port. To include axe in the layout suite, set `AXE=true` first. In PowerShell, use `$env:AXE='true'`.
 
-To include axe accessibility checks in the layout suite, set `AXE=true` before running it. In PowerShell, use `$env:AXE='true'`.
+### Deployment
 
-## Deployment
+Build with `npm ci` and `npm run build`. Serve `dist/` over HTTPS. Static hosting supports local checks and lessons. Live checks and sign-in need API routes.
 
-Run `npm run build` to produce `dist/`. Use `npm run preview` to inspect it locally. For separate development processes, use `npm run dev:local` for Vite and `npm run api` for the Node service.
+<details>
+<summary><strong>Vercel with Supabase Auth</strong></summary>
 
-### Vercel setup
+The default [Vercel configuration](vercel.json) routes authentication to [the Supabase handler](api/cloud-auth.js). Without cloud credentials the app remains usable as a guest. Local SQLite accounts and browser activity do not migrate automatically.
 
-The default Vercel function uses Supabase Auth. Without its environment variables the website stays in guest mode. Local development continues to use SQLite. Local accounts and saved browser activity do not transfer to Supabase.
-
-1. Create a [Supabase project](https://supabase.com/dashboard). Enable email sign-in and email confirmation. In Authentication → URL Configuration, set Site URL to `https://getphishingshield.vercel.app` and allow the exact redirect `https://getphishingshield.vercel.app/api/auth/google/callback`. Both email confirmation and Google use this route. Open email links in the same browser that started registration.
-2. For public email registration configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp). The default email service only sends to project team members.
-3. For [Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), add the callback displayed by Supabase (`https://<project-ref>.supabase.co/auth/v1/callback`) to the Google web client's authorized redirect URIs. Enter the Google client ID and secret in the Supabase Google provider settings and enable it.
-4. In Vercel → Project → Settings → Environment Variables, add these values for Production. Do not use a trailing slash on either origin.
+1. Choose Node.js 24.x and the Vite preset. Set `APP_ORIGIN` to the exact public HTTPS frontend origin, including for the live inspection function.
+2. Create a [Supabase project](https://supabase.com/dashboard). Enable email sign-in and confirmation. Set the Site URL to your frontend origin and allow its exact `/api/auth/google/callback` URL. Both Google sign-in and email confirmation use this route. Open confirmation links in the browser that started registration.
+3. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) for public registration. The default mail service limits recipients to project team members.
+4. For [Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), register the callback shown by Supabase, typically `https://<project-ref>.supabase.co/auth/v1/callback`, with Google. Put the Google credentials in the Supabase provider settings and enable the provider.
+5. Configure the following server variables in Vercel and redeploy. Replace the example origin with your own and omit trailing slashes.
 
 | Variable | Value |
 | --- | --- |
-| APP_ORIGIN | https://getphishingshield.vercel.app |
-| SUPABASE_URL | Project URL from Supabase Connect |
-| SUPABASE_PUBLISHABLE_KEY | Publishable key from Supabase API Keys, starting with `sb_publishable_` |
-| SUPABASE_GOOGLE_ENABLED | `true` only after step 3 |
+| `APP_ORIGIN` | `https://getphishingshield.vercel.app` |
+| `SUPABASE_URL` | Project URL from Supabase Connect |
+| `SUPABASE_PUBLISHABLE_KEY` | Publishable key beginning with `sb_publishable_` |
+| `SUPABASE_GOOGLE_ENABLED` | `true` only when Google sign-in is configured |
 
-5. Deploy the updated repository with Node 24.x and Vite. Redeploy after changing environment variables. Check `/api/auth/session` in a private window for HTTP 200 with `emailAuth: true` and a null user. Then test registration, confirmation, login, profile editing, refresh, logout and Google on `/login`. A guest response alone does not verify the credentials.
+Use the publishable key. Keep service-role keys and database passwords out of the app. Session tokens use secure HTTP-only cookies. Supabase manages session lifetimes. Profiles and optional Academy results use Auth metadata without public tables.
 
-Keep keys out of Git, screenshots and chat. Never use a service role key or database password here. Do not prefix these settings with `VITE_`. Run `npm run verify` before pushing. The server stores session tokens in secure HTTP-only cookies. Supabase controls session lifetimes. Profiles use Auth metadata and require no public database tables.
+In a private window, check that `/api/auth/session` returns HTTP 200, `emailAuth: true`, and a null user. Then test registration, confirmation, login, profile editing, refresh, logout, and any enabled providers. A guest response alone cannot verify credentials.
 
-### Alternative deployment with a persistent SQLite API
+</details>
 
-1. Select the repository root, Vite, and Node 24.x. Use `npm ci`, `npm run build`, and output directory `dist`.
-2. To enable the live inspection function, set `APP_ORIGIN` to the exact public HTTPS frontend origin. Configure only the reputation keys you use.
-3. For accounts, run `npm run api` on a persistent host with `NODE_ENV=production`, the frontend `APP_ORIGIN`, and any Google credentials. Mount a private, backed-up volume at `server/data/`. Put an HTTPS reverse proxy in front of the loopback listener.
-4. Replace the sample origin below with your trusted API origin. Review the generated `vercel.json` before publishing.
+<details>
+<summary><strong>Persistent Node and SQLite backend</strong></summary>
+
+Run `npm run api` on a persistent host with `NODE_ENV=production`, the frontend `APP_ORIGIN`, and any Google credentials. Mount a private, backed-up volume at `server/data/`. Place a reverse proxy with HTTPS in front of the loopback listener. Use the frontend callback URL with Google and forward the original Origin header and cookies.
+
+For a Vercel frontend with external authentication, replace the example below with your trusted API origin. This rewrites `vercel.json`. Review the diff before publishing.
 
 ```sh
 npm run vercel:config -- https://api.example.org
 ```
 
-Run `npm run vercel:config` without arguments to restore Supabase routing. The generator reads [public/_headers](public/_headers). For SQLite, keep the frontend callback URL registered with Google and forward the original Origin header and cookies through the proxy.
+Run `npm run vercel:config` without arguments to restore Supabase routing. The generator reads [public/_headers](public/_headers). The live inspection function still needs the public frontend `APP_ORIGIN`.
 
-Before public use, restrict outbound network access, block private services and metadata endpoints, disable callback query and request-body logging, and enforce shared quotas at the gateway. Use one account service process until session state is shared. Verify deep links, API routes, session cookies, and OAuth callbacks on the target host.
+Before public use, restrict outbound access, block private services and metadata endpoints, disable callback query and request-body logging, and enforce shared gateway quotas. Use one account service process until session state is shared. Verify deep links, cookies, API routes, and OAuth callbacks on the target host.
+
+</details>
+
+### Project structure
+
+| Location | What lives here |
+| --- | --- |
+| [src/App.jsx](src/App.jsx) | React routes, navigation, preferences, and account state |
+| [src/components/detection](src/components/detection) | Scanner, QR decoding, scoring, domain comparison, and reports |
+| [src/academy](src/academy) · [src/simulation](src/simulation) | Course content, quizzes, learning progress, and interactive exercises |
+| [src/activityHistory.js](src/activityHistory.js) · [src/Activity.jsx](src/Activity.jsx) | History visibility, aggregate counts, dashboard, and settings |
+| [src/messages.json](src/messages.json) · [lesson translations](src/academy/lessonTranslations.json) | Nepali interface and course translations |
+| [server](server) · [api](api) | Node API, SQLite accounts, live inspection, and Vercel functions |
+| [vite.config.js](vite.config.js) · [offline-worker.js](offline-worker.js) | Builds, development proxy, and offline cache |
+| [public](public) | App icons, manifest, QR worker, and [jsQR license](public/vendor/jsQR-LICENSE.txt) |
+
+For separate development processes, use `npm run dev:local` for Vite and `npm run api` for the Node service.
 
 ## Security
 
-
-Read [SECURITY.md](SECURITY.md) for private reporting instructions and the [security audit report](SECURITY_AUDIT_REPORT.md) for test results, known limitations, and deployment checks. Use the simulation only with fictional data in an authorized training environment.
-
-## Offline learning and reports
-
-After one successful production visit over HTTPS or localhost, the service worker caches the public Academy shell, lessons, fonts and scripts. Open /academy/lessons offline. Signed-out sessions do not persist progress. Install from a supported browser menu. Reports and Academy completion certificates are generated on-device. Certificates recognize completion, not a passing score or externally verified credential.
-
-With a local app running on port 5174, run `npm run test:accessibility` for the Academy browser flow, responsive checks and axe audits on phone and desktop.
+Report vulnerabilities privately using [SECURITY.md](SECURITY.md). Keep real credentials, private links, session data, and unredacted reports out of public issues. The [security audit report](SECURITY_AUDIT_REPORT.md) documents test results, limitations, and deployment checks.
