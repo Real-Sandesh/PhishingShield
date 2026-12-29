@@ -204,4 +204,5 @@ Before public use, restrict outbound network access, block private services and 
 
 ## Security
 
+
 Read [SECURITY.md](SECURITY.md) for private reporting instructions and the [security audit report](SECURITY_AUDIT_REPORT.md) for test results, known limitations, and deployment checks. Use the simulation only with fictional data in an authorized training environment.
