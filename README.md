@@ -1,33 +1,28 @@
+<h1 align="center">
+  <img src="docs/phishingshield-banner.svg" width="100%" alt="PhishingShield">
+</h1>
+
 <p align="center">
-  <img src="public/phishingshield.svg" width="72" alt="">
+  <strong>Check suspicious links and messages before you click.</strong><br>
+  Scan locally in your browser and practice spotting scams in English or Nepali.
 </p>
 
-<h1 align="center">PhishingShield</h1>
-
 <p align="center">
-  Check suspicious links and messages, see what triggered the warning, and practice spotting scams in English or Nepali.
-</p>
-
-<p align="center">
-  <strong><a href="https://getphishingshield.vercel.app/">Open the scanner</a></strong>
-  &nbsp; · &nbsp; <a href="https://getphishingshield.vercel.app/academy/lessons">Explore the Academy</a>
-  &nbsp; · &nbsp; <a href="#quick-start">Run locally</a>
+  <strong><a href="https://getphishingshield.vercel.app/">Try the scanner →</a></strong>
+  &nbsp; · &nbsp; <a href="https://getphishingshield.vercel.app/academy/lessons">Academy</a>
+  &nbsp; · &nbsp; <a href="#quick-start">Quick start</a>
   &nbsp; · &nbsp; <a href="#privacy-and-saved-data">Privacy</a>
 </p>
 
-<<<<<<< HEAD
-## Can you spot the real domain?
-=======
-## Quick Start 
->>>>>>> 65d8bb9934e876251769e4c86ec12bf1ea49af9a
+## Which link goes to PayPal?
 
-Compare `www.paypal.com` with `paypal.com.account-review.test`. Both contain the same familiar name. In the second address, **`account-review.test`** is the domain, and `paypal.com` is a subdomain. The sample uses a fictional `.test` address.
+Both addresses below contain `paypal.com`. Look at the **bold** part to see which domain each link actually uses.
 
 <p align="center">
   <img src="docs/scanner-examples.png" width="800" alt="Five scanner examples. The mock sign-in highlights account-review.test, while the PayPal example highlights paypal.com.">
 </p>
 
-Try it yourself without an account, API keys, or a visit to either site.
+**Mock sign-in** points to the fictional domain `account-review.test`. The `paypal.com` at the front is a subdomain. Try comparing the two examples without opening either site or creating an account.
 
 1. Open **Try an example** and choose **Mock sign-in**. The address appears in the scanner.
 2. Leave **Live checks** off and select **Scan URL**. Look for the highlighted domain and the findings that contributed to the score.

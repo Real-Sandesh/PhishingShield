@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 180" width="1000" height="180" role="img" aria-labelledby="title">
+  <title id="title">PhishingShield</title>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".25">
+      <stop stop-color="#0b233f"/>
+      <stop offset=".48" stop-color="#0b152a"/>
+      <stop offset="1" stop-color="#171d43"/>
+    </linearGradient>
+    <linearGradient id="trace">
+      <stop stop-color="#46dfff" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#459fff" stop-opacity=".65"/>
+    </linearGradient>
+    <linearGradient id="ice">
+      <stop stop-color="#64dfff"/>
+      <stop offset="1" stop-color="#88a5ff"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1000" height="180" rx="20"/></clipPath>
+    <g id="circuit">
+      <path d="M0 18H85L118 51H160 M0 58H48L80 90H194 M0 90H42 M0 125H93L115 103H142 M0 161H70L98 133H172 M117 0L144 27H200 M122 180L144 158H210"
+            fill="none" stroke="url(#trace)" stroke-width="1.5"/>
+      <g fill="#73c8ff">
+        <circle cx="160" cy="51" r="3"/>
+        <circle cx="194" cy="90" r="4"/>
+        <circle cx="142" cy="103" r="2"/>
+        <circle cx="172" cy="133" r="3"/>
+        <circle cx="200" cy="27" r="2"/>
+        <circle cx="210" cy="158" r="2"/>
+      </g>
+    </g>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1000" height="180" fill="url(#night)"/>
+    <use href="#circuit" opacity=".8"/>
+    <use href="#circuit" transform="translate(1000 180) rotate(180)" opacity=".65"/>
+  </g>
+  <g transform="translate(228 47) scale(.82)">
+    <defs>
+        <linearGradient id="crest" x1="12" y1="11" x2="77" y2="58" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#47edee"/><stop offset=".43" stop-color="#22b8fc"/><stop offset="1" stop-color="#4265fb"/>
+        </linearGradient>
+        <linearGradient id="stem" x1="16" y1="15" x2="22" y2="83" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#1676db"/><stop offset=".48" stop-color="#2a9afd"/><stop offset="1" stop-color="#4056eb"/>
+        </linearGradient>
+        <linearGradient id="fold" x1="87" y1="41" x2="39" y2="96" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#2bc5ff"/><stop offset=".52" stop-color="#446fff"/><stop offset="1" stop-color="#6d4cf6"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#stem)" d="M6 17 26 24V83C13 70 6 56 6 38Z"/>
+      <path fill="url(#crest)" d="M6 17 47 2Q48 1.6 49 2L90 17C87 44 68 61 35 66V48C51 45 62 39 67 28L48 21 26 29Z"/>
+      <path fill="url(#fold)" d="M35 75C62 71 79 59 90 40 89 67 72 87 48 102L35 92Z"/>
+      <path fill="#fff" opacity=".2" d="M6 17 48 2 90 17 48 5Z"/>
+  </g>
+  <text x="324" y="113" textLength="443" lengthAdjust="spacingAndGlyphs"
+        font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="67"
+        font-weight="700" letter-spacing="-2.5" fill="#f6faff">Phishing<tspan fill="url(#ice)">Shield</tspan></text>
+</svg>
