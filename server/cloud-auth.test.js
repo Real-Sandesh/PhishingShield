@@ -65,6 +65,14 @@ test('cloud auth keeps credentials server-side and verifies cookie sessions', as
   assert.equal(session.body.storageId,result.body.storageId)
   assert.ok(calls.includes('/auth/v1/user'))
   assert.equal((await request('profile',{displayName:'Reader',bio:''})).body.user.name,'Reader')
+  const owner = session.body.storageId
+  const row = {kind:'scenarios',id:'fake-job-offer',time:123,score:1,max:1}
+  const sync = {owner,clear:false,rows:[{...row,extra:'private'}]}
+  assert.equal((await request('progress',{...sync,owner:'other'})).status,403)
+  assert.equal((await request('progress',{...sync,rows:[{...row,answers:[0]}]})).status,400)
+  assert.deepEqual((await request('progress',sync)).body.rows,[row])
+  assert.deepEqual((await request('progress',{...sync,rows:[]})).body.rows,[row])
+  assert.deepEqual((await request('progress',{...sync,clear:true,rows:[]})).body.rows,[])
   assert.equal((await request('logout',{})).status,200)
   assert.equal((await request('session')).body.user,null)
   const google = new URL((await request('google')).headers.Location)

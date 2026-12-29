@@ -1,0 +1,21 @@
+{
+  "name": "PhishingShield",
+  "short_name": "PhishingShield",
+  "start_url": "/academy/lessons",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#e5eaf2",
+  "theme_color": "#184cbf",
+  "icons": [
+    {
+      "src": "/shield-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/shield-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

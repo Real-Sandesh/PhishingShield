@@ -37,7 +37,7 @@ The sample starts with `paypal.com`, but the host ends in `account-review.test`.
 | --- | --- |
 | **Scanner** | Analyze a URL, email, or SMS. Decode a QR image locally and review its destination before scanning. Check a list of URLs in Batch. |
 | **Reports** | Inspect individual findings, compare hostnames, and review redirects. Copy a summary or download redacted JSON. |
-| **Academy** | Work through eight lessons, eight quizzes with 95 questions, and five scenarios. The time estimates are self-paced. Signed-in learners can resume at the next unanswered question. Answering every question completes the quiz and its linked lesson, regardless of score. Return to the Academy to choose another topic. |
+| **Academy** | Work through ten lessons, ten quizzes with 101 questions, and five scenarios. The time estimates are self-paced. Signed-in learners can resume at the next unanswered question. Answering every question completes the quiz and its linked lesson, regardless of score. Return to the Academy to choose another topic. |
 | **Simulation Lab** | Compare a message with an official address in **Spot the signs**, or run a fictional sign-in exercise across two browser tabs. |
 | **Dashboard and History** | Review saved scans, track progress, and find the next activity. Search or delete individual records. |
 | **Settings** | Switch between English and Nepali, choose a theme, enable private scans, or manage saved data. |
@@ -62,6 +62,8 @@ Official addresses appear as text. Fictional phishing destinations use reserved 
 
 ## Privacy and history
 
+Deleting History entries removes reports and hides Academy entries from the activity list on that device. Progress, quiz drafts, achievements and aggregate local scan counts are independent. Existing installations start counting from the reports still saved. Settings → Reset progress removes local Academy results. Clear all data also removes local totals.
+
 | Mode | What happens to your data |
 | --- | --- |
 | **Local scan** | The browser analyzes the input without contacting the destination. QR images, messages, and batches stay on the device. |
@@ -72,7 +74,7 @@ Official addresses appear as text. Fictional phishing destinations use reserved 
 
 **Keep confidential URLs, reset links, and access tokens out of live checks.** Live inspections can follow redirects. The server briefly caches eligible root-only reports for up to 60 seconds.
 
-Signing out hides saved activity until the same account returns. History does not sync across devices. Anyone with access to the browser’s storage can inspect local records. On a shared computer, use a separate browser profile or clear your data in **Settings** before signing out.
+Signing out hides saved activity until the same account returns. Scan history stays local. On Supabase deployments, Settings → Sync now merges the latest completed quiz result and a successful scenario result when available. Use it on each device. Results live in account metadata. Remove the cloud copy separately before clearing local records on each device to avoid re-importing them. Anyone with access to the browser’s storage can inspect local records. On a shared computer, use a separate browser profile or clear your data in **Settings** before signing out.
 
 ## Configuration
 
@@ -206,3 +208,9 @@ Before public use, restrict outbound network access, block private services and 
 
 
 Read [SECURITY.md](SECURITY.md) for private reporting instructions and the [security audit report](SECURITY_AUDIT_REPORT.md) for test results, known limitations, and deployment checks. Use the simulation only with fictional data in an authorized training environment.
+
+## Offline learning and reports
+
+After one successful production visit over HTTPS or localhost, the service worker caches the public Academy shell, lessons, fonts and scripts. Open /academy/lessons offline. Signed-out sessions do not persist progress. Install from a supported browser menu. Reports and Academy completion certificates are generated on-device. Certificates recognize completion, not a passing score or externally verified credential.
+
+With a local app running on port 5174, run `npm run test:accessibility` for the Academy browser flow, responsive checks and axe audits on phone and desktop.

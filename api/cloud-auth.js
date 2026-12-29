@@ -1,3 +1,4 @@
+import { snapshot } from '../src/academy/sync.js'
 import { createHash } from 'node:crypto'
 
 
@@ -38,7 +39,7 @@ export default async function handler(req, res) {
     const google = process.env.SUPABASE_GOOGLE_ENABLED === 'true'
     const callback = origin + '/api/auth/google/callback'
     const oauth = action === 'google' || action === 'google/callback'
-    const post = ['login', 'register', 'profile', 'logout'].includes(action)
+    const post = ['login', 'register', 'profile', 'logout', 'progress'].includes(action)
     if (!post && !oauth && action !== 'session') return fail(404, 'unknown')
     if (req.method !== (post ? 'POST' : 'GET')) return fail(405, 'invalid')
     if (!oauth && ((post || req.headers.origin) && req.headers.origin !== origin ||
@@ -74,7 +75,7 @@ export default async function handler(req, res) {
       const name = clean(meta.display_name, 60) || clean(meta.full_name, 60) ||
         user.email?.split('@')[0].slice(0, 60) || 'Member'
       send(200, {
-        ...guest, storageId: createHash('sha256').update(url + ':' + user.id).digest('hex'),
+        ...guest, cloudProgress: true, storageId: createHash('sha256').update(url + ':' + user.id).digest('hex'),
         user: { name, email: user.email, bio: clean(meta.bio, 160),
           provider: user.app_metadata?.provider, createdAt: user.created_at, lastLogin: user.last_sign_in_at },
       })
@@ -96,12 +97,24 @@ export default async function handler(req, res) {
       const { error } = await auth.signOut({ scope: 'local' })
       return error ? fail(503, 'unavailable') : send(200, guest)
     }
-    if (action === 'session' || action === 'profile') {
+    if (action === 'session' || action === 'profile' || action === 'progress') {
       const { data, error } = await auth.getUser()
       if (error && (error.status >= 500 || error.name === 'AuthRetryableFetchError'))
         return fail(503, 'unavailable')
       if (!data.user) return post ? fail(401, 'signedOut') : send(200, guest)
       if (!post) return account(data.user)
+      if (action === 'progress') {
+        const {owner,clear,rows} = await readBody(req)
+        const expected = createHash('sha256').update(url + ':' + data.user.id).digest('hex')
+        if (owner !== expected) return fail(403,'forbidden')
+        if (!Array.isArray(rows) || rows.length > 32 || typeof clear !== 'boolean' ||
+            snapshot(rows).length !== rows.length) return fail(400,'invalid')
+        const saved = data.user.user_metadata?.academy_v1
+        const merged = clear ? [] : snapshot([...rows,...(Array.isArray(saved) ? saved : [])])
+        const result = await auth.updateUser({data:{academy_v1:clear ? null : merged}})
+        if (result.error) return fail(503,'unavailable')
+        return send(200,{owner,rows:merged})
+      }
       const { displayName, bio } = await readBody(req)
       const display_name = clean(displayName, 60)
       if (!display_name || typeof bio !== 'string' || bio.length > 160 || /\p{Cc}/u.test(bio))

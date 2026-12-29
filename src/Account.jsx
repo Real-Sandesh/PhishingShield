@@ -1,21 +1,8 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Eye, EyeOff, Languages, LockKeyhole, UserRound, ArrowRight } from 'lucide-react'
+import { Eye, EyeOff, LockKeyhole, ArrowRight } from 'lucide-react'
+import { Language } from './AccountControls'
 import { tr } from './i18n'
-
-export function Language({ language, choose }) {
-  return (
-    <label className="language">
-      <Languages size={17} />
-      <select aria-label={tr('Language')} value={language} onChange={(e) => choose(e.target.value)}>
-        <option value="en">English</option>
-        <option lang="ne" value="ne">
-          नेपाली
-        </option>
-      </select>
-    </label>
-  )
-}
 
 function Google() {
   return (
@@ -34,15 +21,6 @@ function Google() {
         d="M12 5.38c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.55 10.55 0 0 0 12 1 11 11 0 0 0 2.16 7.09l3.68 2.84A6.6 6.6 0 0 1 12 5.38Z"
       />
     </svg>
-  )
-}
-
-export function AccountLink({ user, close }) {
-  return (
-    <Link to="/login" onClick={close} className="accountLink">
-      <UserRound size={16} />
-      {tr(user ? 'Profile' : 'Sign in')}
-    </Link>
   )
 }
 
@@ -337,7 +315,7 @@ export default function Account({ account, error, logout, language, choose, subm
       </Link>
       <div className="accountNote">
         <LockKeyhole size={17} />
-        {tr('Scan history and Academy progress are saved in this browser only while signed in.')}
+        {tr('Sign in to save scans and Academy progress in this browser. Cloud accounts can also sync finished activities in Settings.')}
       </div>
       <a className="inline" href="/privacy">{tr('Privacy Policy')}</a>
       <Language {...{ language, choose }} />

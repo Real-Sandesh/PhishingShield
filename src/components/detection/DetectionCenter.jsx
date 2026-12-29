@@ -1,6 +1,7 @@
 import { tr } from '../../i18n'
 import { useRef, useState, useEffect } from 'react'
-import { readHistory, saveHistory } from './history'
+import { readHistory } from './history'
+import { changeReports } from '../../activityHistory'
 import { analyze } from './analysisEngine'
 import AnalysisForm from './AnalysisForm'
 import RiskResults from './RiskResults'
@@ -22,10 +23,6 @@ export default function DetectionCenter({ owner, type = 'url', qr = false, isPri
       report.current?.scrollIntoView({ block: 'start' })
     }
   }, [result])
-  function update(rows) {
-    const saved = saveHistory(owner, rows)
-    setStorageError(!saved)
-  }
   async function inspect(value, live) {
     const local = { ...analyze(type, value), time: Date.now() }
     /** @type {typeof local & {network?:import('../../../server/types').Report,notice?:string}} */
@@ -84,9 +81,9 @@ export default function DetectionCenter({ owner, type = 'url', qr = false, isPri
     }
     if (owner && !isPrivate && !live) {
       const { time, findings, score, level } = local
-      update([{ type, time, findings, score, level }, ...readHistory(owner)].slice(0, 6))
+      setStorageError(!changeReports(owner, { type, time, findings, score, level }))
     }
-    setResult(next)
+    setResult(type === 'url' ? next : { ...next, message: value })
   }
   return (
     <>

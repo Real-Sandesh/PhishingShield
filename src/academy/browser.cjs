@@ -11,7 +11,7 @@ const base = process.env.DETECTION_URL || 'http://localhost:5174'
       page.on('console', (msg) => {
         if (msg.type() === 'error') errors.push(msg.text())
       })
-      if (process.env.AXE && width === 1440)
+      if (process.env.AXE && [375,1440].includes(width))
         await page.addInitScript({ path: require.resolve('axe-core/axe.min.js') })
       page.setDefaultTimeout(12000)
       for (const route of [
@@ -35,11 +35,11 @@ const base = process.env.DETECTION_URL || 'http://localhost:5174'
             await page.locator('.tabs').evaluate((el) => getComputedStyle(el).display),
             'flex',
           )
-        if (process.env.AXE && width === 1440) {
+        if (process.env.AXE && [375,1440].includes(width)) {
           const violations = await page.evaluate(async () =>
-            (await window.axe.run()).violations.map((v) => [v.id, v.nodes[0].target]),
+            (await window.axe.run()).violations.map((v) => [v.id, v.nodes[0].target, v.nodes[0].failureSummary]),
           )
-          if (violations.length) errors.push([route, violations])
+          if (violations.length) errors.push([width, route, violations])
         }
         const overflow = await page.evaluate(() =>
           [...document.querySelectorAll('main *,header *,footer *')]
@@ -88,7 +88,7 @@ const base = process.env.DETECTION_URL || 'http://localhost:5174'
         await page.goto(base + '/academy/lessons')
         const partial = page.locator('.curriculum .tile').filter({hasText: quizzes[2].title})
         await partial.getByText('In progress · 1/' + quizzes[2].questions.length).waitFor()
-        assert.equal(await partial.getByText('Completed').count(), 0)
+        assert.equal(await partial.locator('.curriculum').getByText('Completed').count(), 0)
         await page.getByLabel('Completion', {exact: true}).selectOption('progress')
         assert.equal(await page.locator('.curriculum .tile').count(), 1)
         await partial.click()
@@ -106,7 +106,7 @@ const base = process.env.DETECTION_URL || 'http://localhost:5174'
       .click()
     await page.getByText(/Final score/).waitFor()
     await page.goto(base + '/dashboard')
-    await page.getByText(/3 of 21 complete/).waitFor()
+    await page.getByText(/3 of 25 complete/).waitFor()
     await page.locator('.activityRow a').filter({ hasText: 'URL scan' }).click()
     await page.locator('.verdict').waitFor()
     await page.getByText(/Academy · Identifying Fake Websites/).waitFor()
@@ -124,7 +124,9 @@ const base = process.env.DETECTION_URL || 'http://localhost:5174'
     await page.goto(base + '/settings')
     const [download] = await Promise.all([page.waitForEvent('download'), click('Export JSON')])
     const data = JSON.parse(require('node:fs').readFileSync(await download.path(), 'utf8'))
-    assert.equal(data.academy.length, 1)
+    assert.equal(data.academy.length, 2)
+    assert.equal(data.totals.count, 1)
+    assert.equal(data.academy.some(item => item.id === 'fake-job-offer'), true)
     assert.equal(data.scans.length, 0)
     await click('Reset progress')
     await click('Turn on')

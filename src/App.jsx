@@ -1,8 +1,8 @@
 import { useAccount } from './useAccount'
-import Account, { Language, AccountLink } from './Account'
+import { Language, AccountLink } from './AccountControls'
 import { tr, setLanguage, getLanguage, languageKey } from './i18n'
 import { BrowserRouter, Link, NavLink, Routes, Route, useLocation, Navigate } from 'react-router-dom'
-import { useState, useEffect, lazy, Suspense } from 'react'
+import { useState, useEffect, lazy, Suspense, Fragment } from 'react'
 import {
   Sun,
   Moon,
@@ -21,7 +21,7 @@ import {
   Settings,
 } from 'lucide-react'
 const DetectionCenter = lazy(() => import('./components/DetectionCenter'))
-import { historyKey, privateDefault } from './components/detection/storage'
+import { hiddenKey, totalsKey, historyKey, privateDefault } from './components/detection/storage'
 import Commands from './Commands'
 import { loadProgress, progressKey, saveAnswer } from './academy/progress'
 const activity = (name) => lazy(async () => ({default:(await import('./Activity'))[name]}))
@@ -30,6 +30,7 @@ const History=activity('History')
 const Preferences=activity('Preferences')
 import './platform.css'
 
+const Account = lazy(() => import('./Account'))
 const Academy = lazy(() => import('./academy/Academy'))
 const Simulation = lazy(() => import('./simulation/SimulationPage'))
 const Practice = lazy(() => import('./Home'))
@@ -130,7 +131,7 @@ function Workspace({ auth, owner }) {
       if (!e.key || e.key === progressKey(owner)) setRows(loadProgress(owner))
       if (!e.key || e.key === 'phishingshield.private') setPrivate(privateDefault())
       if (!e.key || e.key === themeKey) setAppearance(themeOrDefault(e.newValue))
-      if (!e.key || e.key === historyKey(owner)) refresh((n) => n + 1)
+      if (!e.key || [historyKey(owner),hiddenKey(owner),totalsKey(owner)].includes(e.key)) refresh((n) => n + 1)
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
@@ -146,8 +147,9 @@ function Workspace({ auth, owner }) {
       return false
     }
   }
-  function update(next) {
+  function update(value) {
     if (!owner) return
+    const next = typeof value === 'function' ? value(loadProgress(owner)) : value
     save(progressKey(owner), next.length ? JSON.stringify(next) : null)
     setRows(next)
   }
@@ -223,6 +225,8 @@ function Workspace({ auth, owner }) {
           </Link>
           <nav className={open ? 'shown' : ''} aria-label={tr('Main')} id="navigation">
             {navigation.map(([to, text]) => (
+              <Fragment key={to}>
+              {to === '/dashboard' && <span className="navGroup">{tr('Your activity')}</span>}
               <NavLink
                 key={to}
                 to={to}
@@ -235,7 +239,9 @@ function Workspace({ auth, owner }) {
               >
                 {tr(text)}
               </NavLink>
+              </Fragment>
             ))}
+            <span className="navGroup">{tr('Preferences')}</span>
             {showScanTools && (
               <Link className="mobileSettings" to="/notes" onClick={() => setOpen(false)}>
                 {tr('Field guide')}
@@ -287,6 +293,7 @@ function Workspace({ auth, owner }) {
         onClick={() => setOpen(false)}
         className={'wrap ' + (home ? 'workspace landing' : scanner ? 'workspace' : 'inner')}
       >
+        {academy && auth.account?.offline && <p role="status">{tr('Offline or signed out. Progress will not be saved.')}</p>}
         {warning && <p role="alert">{tr(warning)}</p>}
         {scanner && (
           <div className="prompt">
@@ -312,7 +319,7 @@ function Workspace({ auth, owner }) {
             ))}
           </nav>
         )}
-        <Suspense fallback={<p role="status">{tr('Loading…')}</p>}>
+        <Suspense fallback={<p className="skeleton" role="status">{tr('Loading…')}</p>}>
           <Routes>
             <Route path="/login" element={<Account {...auth} {...{ language, choose }} />} />
             {['/', '/scanner', '/detection', '/email', '/sms', '/qr'].map((path) => (
@@ -344,11 +351,11 @@ function Workspace({ auth, owner }) {
               path="/dashboard"
               element={<Dashboard owner={owner} labStats={labStats} user={user} rows={rows} />}
             />
-            <Route path="/history" element={<History owner={owner} key={revision} {...{ rows, update }} />} />
+            <Route path="/history" element={<History owner={owner} key={revision} rows={rows} />} />
             <Route
               path="/settings"
               element={
-                <Preferences owner={owner}
+                <Preferences owner={owner} cloudProgress={auth.account?.cloudProgress}
                   languageControl={<Language {...{ language, choose }} />}
                   {...{ appearance, selectTheme, isPrivate, changePrivacy, update, rows }}
                 />

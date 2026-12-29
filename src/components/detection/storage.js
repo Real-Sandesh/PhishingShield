@@ -6,3 +6,6 @@ export function privateDefault() {
     return true
   }
 }
+
+export const hiddenKey = owner => owner && 'phishingshield.hidden.v1.' + owner
+export const totalsKey = owner => owner && 'phishingshield.totals.v1.' + owner

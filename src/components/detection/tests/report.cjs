@@ -37,10 +37,9 @@ const { tmpdir } = require('node:os')
       await page.setViewportSize({ width, height: 900 })
       if (width === 320) {
         await button('Use dark theme').click()
-        await page.locator('.mobileAuth select').evaluate(el => {
-          el.value = 'ne'
-          el.dispatchEvent(new Event('change', { bubbles: true }))
-        })
+        await button('Menu').click()
+        await page.locator('.mobileLanguage select').selectOption('ne')
+        await page.keyboard.press('Escape')
         await page.getByText('जोखिम अङ्क').waitFor()
       }
       await page.evaluate(() => document.fonts.ready)

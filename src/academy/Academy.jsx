@@ -1,3 +1,4 @@
+import { Roadmap } from './Insights'
 import versions from './lessonTranslations.json'
 import { getLanguage, tr } from '../i18n'
 import { useState } from 'react'
@@ -96,6 +97,7 @@ export default function Academy({ rows, record, recordQuiz }) {
           {done} {tr('of')} {total} {tr('activities')}
         </Link>
       </section>
+      {kind === 'lessons' && <Roadmap {...{ complete, draft }} />}
       <nav className="subnav" aria-label={tr('Academy')}>
         {tabs.map(([key, text, Icon]) => (
           <NavLink key={key} to={'/academy/' + key}>
@@ -237,7 +239,8 @@ function Challenge({ item, kind, record, recordQuiz, attempt }) {
   const [answers, setAnswers] = useState(() => attempt?.answers ?? [])
   const [index, setIndex] = useState(() => answers.length)
   const quiz = kind === 'quizzes'
-  const questions = quiz
+  const [practice, setPractice] = useState(null)
+  const questions = practice ?? (quiz
     ? item.questions
     : [
         {
@@ -245,7 +248,7 @@ function Challenge({ item, kind, record, recordQuiz, attempt }) {
           options: item.options.map((o) => o.text),
           correctAnswer: item.options.findIndex((o) => o.correct),
         },
-      ]
+      ])
   const [order, setOrder] = useState(() => shuffle(questions))
   const q = questions[index]
   const choice = answers[index]
@@ -256,6 +259,7 @@ function Challenge({ item, kind, record, recordQuiz, attempt }) {
     if (answered) return
     const nextAnswers = [...answers, i]
     setAnswers(nextAnswers)
+    if (practice) return
     if (quiz) recordQuiz(item, nextAnswers)
     else if (last) record(kind, item.id, Number(i === q.correctAnswer), questions.length)
   }
@@ -278,6 +282,7 @@ function Challenge({ item, kind, record, recordQuiz, attempt }) {
         </span>
       </div>
       <progress aria-label={tr('Questions answered')} value={answers.length} max={questions.length} />
+      {practice && <small>{tr('Practice only · saved score unchanged')}</small>}
       <h2 className="question">{tr(q.question)}</h2>
       {order[index].map((i, position) => (
         <button
@@ -315,6 +320,14 @@ function Challenge({ item, kind, record, recordQuiz, attempt }) {
       {last && answered && quiz && score < questions.length && (
         <details className="review">
           <summary>{tr('Review missed questions')}</summary>
+          <button className="secondary" onClick={() => {
+            const missed = questions.filter((q,i) => answers[i] !== q.correctAnswer)
+            setPractice(missed)
+            setOrder(shuffle(missed))
+            setIndex(0)
+            setAnswers([])
+            window.scrollTo(0,0)
+          }}>{tr('Retry missed questions')}</button>
           {questions.map(
             (question, i) =>
               answers[i] !== question.correctAnswer && (
@@ -341,7 +354,8 @@ function Challenge({ item, kind, record, recordQuiz, attempt }) {
                 onClick={() => {
                   setIndex(0)
                   setAnswers([])
-                  setOrder(shuffle(questions))
+                  setPractice(null)
+                  setOrder(shuffle(quiz ? item.questions : questions))
                 }}
               >
                 {tr('Try again')}

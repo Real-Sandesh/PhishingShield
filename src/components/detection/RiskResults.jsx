@@ -1,5 +1,7 @@
 import { tr } from '../../i18n'
 import { Link } from 'react-router-dom'
+import Guidance from './Guidance'
+import PdfButton from '../../PdfButton'
 import DomainCheck from './DomainCheck'
 import { useState } from 'react'
 import {
@@ -154,6 +156,13 @@ export default function RiskResults({ result, reset, lesson }) {
                   : 'Few or no warning signs were found. This does not guarantee safety.',
             )}
           </p>
+          <ol className="scale" aria-label={tr('Risk score')}>
+            {['Low','Medium','High'].map((band,i) => (
+              <li key={band} aria-current={band === level ? 'step' : undefined}>
+                {tr(verdicts[band])} {['0–29','30–59','60–100'][i]}
+              </li>
+            ))}
+          </ol>
           <p className="identity">
             {parsed ? <bdi>{parsed.host}</bdi> : tr(labels[type]) + ' ' + tr('report')} ·{' '}
             {tr(network ? 'Live checks · ' + network.confidence + ' confidence' : 'Local scan')}{' '}
@@ -168,6 +177,14 @@ export default function RiskResults({ result, reset, lesson }) {
           )}
         </p>
         <div className="report-actions">
+          <PdfButton lines={[
+            tr(labels[type]) + ' · ' + tr('report'),
+            tr(verdicts[level]) + ' · ' + score + '/100',
+            new Date(result.time).toISOString(),
+            tr('What to do next') + ' — ' + tr(level === 'Low' ? 'Verify the sender independently before entering sensitive information.' : advice),
+            ...checks.map(c => tr(c.signal) + ' (+' + c.scoreImpact + ') — ' + tr(c.explanation.replace(/ Seen on .+\.$/, ''))),
+            tr('This score cannot guarantee safety.'),
+          ]} />
           {reset && (
             <button className="primary" onClick={reset}>
               <ScanLine size={17} aria-hidden="true" />
@@ -188,6 +205,7 @@ export default function RiskResults({ result, reset, lesson }) {
           </button>
         </div>
       </div>
+      <Guidance result={result} />
       {copy && copy !== 'Copied' && (
         <label>
           {tr(copy)}

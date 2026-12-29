@@ -404,4 +404,42 @@ export const lessons = [
       'Character substitutions can spoof trusted brands.',
     ],
   },
+  {
+    "id": "qr-nepal",
+    "title": "QR payments in Nepal",
+    "description": "Check a shop payment and spot a fake refund request.",
+    "level": "Beginner",
+    "duration": "3 min",
+    "icon": "Smartphone",
+    "content": [
+      {
+        "text": "At a café in Itahari, a QR sticker opens a payment to an unfamiliar person. Pause before entering your PIN. Ask the cashier to confirm the recipient name and amount. If something differs, cancel and use another payment method."
+      },
+      {
+        "text": "Later, a caller offers a refund. Your wallet screen says “Send NPR 800”. Read the direction of the transaction. Approving a transfer sends your money even if the caller describes it as a refund."
+      }
+    ],
+    "takeaways": [
+      "Check who receives the money before approving."
+    ]
+  },
+  {
+    "id": "jobs-nepal",
+    "title": "Foreign employment offers in Nepal",
+    "description": "Verify a recruiter before paying or sharing documents.",
+    "level": "Beginner",
+    "duration": "3 min",
+    "icon": "Smartphone",
+    "content": [
+      {
+        "text": "A chat message promises a job abroad and asks for a passport photo and a deposit by noon. A copied agency logo and an interview over chat do not establish who sent the offer."
+      },
+      {
+        "text": "Find the agency independently through the Department of Foreign Employment. Contact the agency through a verified number to check the job and the recruiter. Keep copies of messages and receipts if you suspect fraud."
+      }
+    ],
+    "takeaways": [
+      "Verify the vacancy separately from the agency name."
+    ]
+  },
 ]

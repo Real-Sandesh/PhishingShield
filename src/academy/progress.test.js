@@ -14,7 +14,7 @@ test('course contents have valid unique IDs, answers and lesson links', () => {
   }
 })
 test('each lesson has one timed quiz with unique prompts and valid choices', () => {
-  const sizes = { '8 min': 10, '9 min': 12, '10 min': 13, '12 min': 15 }
+  const sizes = { '3 min': 3, '8 min': 10, '9 min': 12, '10 min': 13, '12 min': 15 }
   const prompts = new Set()
   for (const lesson of catalog.lessons) {
     const linked = catalog.quizzes.filter(q => q.lessonId === lesson.id)
@@ -30,7 +30,7 @@ test('each lesson has one timed quiz with unique prompts and valid choices', () 
       assert.ok(q.explanation.trim())
     }
   }
-  assert.equal(prompts.size, 95)
+  assert.equal(prompts.size, 101)
 })
 test('retries affect accuracy but never double-count progress', () => {
   const max = catalog.quizzes[0].questions.length
@@ -111,4 +111,19 @@ test('findings select related Academy material', () => {
     assert.equal(link, expected)
     assert.ok(findItem('lessons', link))
   }
+})
+
+test('manual sync is idempotent and keeps drafts, raw inputs and scan history off the wire',async()=>{
+  const {snapshot,mergeProgress} = await import('./sync.js')
+  const quiz = catalog.quizzes[0]
+  const row = {kind:'quizzes',id:quiz.id,time:10,max:quiz.questions.length,score:1}
+  const newer = {...row,time:20,score:2}
+  const draft = {...row,time:30,answers:[0]}
+  const scenario = {kind:'scenarios',id:catalog.scenarios[0].id,time:30,max:1,score:1}
+  const local = [draft,row]
+  const remote = snapshot([row,draft,{...newer,text:'private'},{type:'url'},scenario,{...scenario,time:40,score:0}])
+  assert.deepEqual(remote,[newer,scenario])
+  const merged = mergeProgress(local,remote)
+  assert.equal(merged.length,4)
+  assert.deepEqual(mergeProgress(merged,remote),merged)
 })

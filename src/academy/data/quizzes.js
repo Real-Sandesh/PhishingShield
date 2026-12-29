@@ -782,4 +782,86 @@ export const quizzes = [
       },
     ],
   },
+  {
+    "id": "qr-nepal-check",
+    "lessonId": "qr-nepal",
+    "title": "QR payments in Nepal",
+    "description": "Check a shop payment and spot a fake refund request.",
+    "questions": [
+      {
+        "id": "q1",
+        "question": "The shop QR shows a different name. What comes first?",
+        "correctAnswer": 1,
+        "options": [
+          "Pay twice",
+          "Confirm with the cashier",
+          "Trust the sticker"
+        ],
+        "explanation": "A sticker alone cannot verify the payee."
+      },
+      {
+        "id": "q2",
+        "question": "A refund prompt says Send. What should you do?",
+        "correctAnswer": 0,
+        "options": [
+          "Cancel the transfer",
+          "Approve it",
+          "Share a PIN"
+        ],
+        "explanation": "Sending funds is different from receiving a refund."
+      },
+      {
+        "id": "q3",
+        "question": "Where can a seller check a payment?",
+        "correctAnswer": 2,
+        "options": [
+          "Buyer screenshot",
+          "Forwarded SMS",
+          "Their own transaction history"
+        ],
+        "explanation": "Check for the credit in your own app before releasing goods."
+      }
+    ]
+  },
+  {
+    "id": "jobs-nepal-check",
+    "lessonId": "jobs-nepal",
+    "title": "Foreign employment offers in Nepal",
+    "description": "Verify a recruiter before paying or sharing documents.",
+    "questions": [
+      {
+        "id": "q1",
+        "question": "A recruiter demands payment in ten minutes. Your first step?",
+        "correctAnswer": 2,
+        "options": [
+          "Send a small deposit",
+          "Forward your ID",
+          "Pause and verify independently"
+        ],
+        "explanation": "Deadlines can pressure you into skipping checks."
+      },
+      {
+        "id": "q2",
+        "question": "What helps verify a job offer?",
+        "correctAnswer": 0,
+        "options": [
+          "Call an independently verified office number",
+          "Count logo colours",
+          "Ask the same chat account"
+        ],
+        "explanation": "A second channel helps check who made the offer."
+      },
+      {
+        "id": "q3",
+        "question": "What should you keep when reporting suspected job fraud?",
+        "correctAnswer": 1,
+        "options": [
+          "Only the logo",
+          "Messages and payment receipts",
+          "Your wallet PIN"
+        ],
+        "explanation": "Messages and receipts document what happened."
+      }
+    ]
+  },
 ];

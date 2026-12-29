@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { readFileSync } from 'node:fs'
@@ -16,6 +17,27 @@ const headers = Object.fromEntries(
 export default defineConfig({
   plugins: [
     react(),
+    {
+      name: 'offline-academy',
+      apply: 'build',
+      generateBundle: {
+        order: 'post',
+        handler(_,bundle) {
+          const files = ['index.html','favicon.svg','phishingshield.svg','manifest.webmanifest','shield-192.png','shield-512.png',
+            ...Object.keys(bundle).filter(name => /^assets\/.*\.(js|css|woff2?)$/.test(name))]
+          const worker = readFileSync('offline-worker.js','utf8')
+          const hash = createHash('sha256').update(worker)
+          for (const name of files) {
+            const file = bundle[name]
+            hash.update(name).update(file ? file.code ?? file.source : readFileSync('public/'+name))
+          }
+          const version = 'ps-academy-'+hash.digest('hex').slice(0,16)
+          this.emitFile({ type:'asset', fileName:'sw.js', source:
+            'const CACHE_NAME = '+JSON.stringify(version)+';\nconst PUBLIC_FILES = '+
+            JSON.stringify(files.map(name=>'/'+name))+';\n'+worker })
+        },
+      },
+    },
     {
       name: 'production-policy',
       apply: 'build',

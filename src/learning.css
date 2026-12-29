@@ -1,0 +1,72 @@
+.scale {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 5px;
+  padding: 0;
+  margin: 14px 0 6px;
+  list-style: none;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.scale li { border-top: 4px solid var(--line); padding: 6px 2px }
+.scale [aria-current] { border-color: currentColor; color: var(--ink); font-weight: 600 }
+.guidance { margin: 20px 0 }
+.guidance > *, .trail, .insights > * { border-bottom: 1px solid var(--line); padding: 16px 0 }
+.guidance summary, .trail summary { cursor: pointer; color: var(--accent); font-weight: 600 }
+.guidance ul { padding-inline-start: 20px; margin-block: 12px }
+.guidance li + li { margin-top: 10px }
+.guidance bdi { display: block; margin: 10px 0; font-family: var(--mono); overflow-wrap: anywhere }
+.guidance strong { color: var(--accent); background: var(--panel); padding-block: 4px }
+.markedMessage { white-space: pre-wrap; max-height: 18rem; overflow: auto; margin-top: 12px; padding: 16px; background: var(--panel) }
+.markedMessage mark { background: #ffda88; color: #432700 }
+.trail summary span { display: inline-block; font-size: 13px; font-weight: 400; color: var(--muted); margin-inline-start: 8px }
+.trail ol { list-style: none; padding: 0; margin: 18px 0 0 }
+.trail li a { display: flex; gap: 14px; padding-bottom: 16px; align-items: baseline }
+.trail b { text-align: center; border-radius: 50%; background: var(--panel); min-width: 28px; line-height: 28px }
+.trail small { display: block }
+.insightGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 32px }
+.insights h2 { font-size: 17px; margin-bottom: 12px }
+.insights .row, .trend { padding-block: 6px; font-size: 14px }
+.trend { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px }
+.trend progress { grid-column: span 2; width: 100%; height: 6px; margin: 0 }
+.week { display: flex; margin: 16px 0 6px }
+.week span { flex: 1; font-size: 12px; text-align: center; color: var(--muted) }
+.week svg { display: block; margin: 6px auto; width: 24px; fill: var(--accent) }
+.startHere, .earnedCertificate { text-align: center; background: var(--panel); padding: 28px 18px; border-radius: 12px }
+.reviewTopic a { display: inline-block; margin: 8px 18px 0 0 }
+.insights:empty { display:none }
+.skeleton { display: grid; gap: 14px; padding-block: 32px; color: var(--muted) }
+.skeleton::before,.skeleton::after { content: ''; background: var(--line); border-radius: 8px; height: 24px; width: 65% }
+.skeleton::after { height: 130px; width: 100% }
+@media (prefers-reduced-motion:no-preference) {
+  .skeleton { animation: breathe 1s ease-in-out alternate infinite }
+  main > :is(.reader,.academyTop,.prompt,h1,.authCard), .guidance { animation: slideIn .18s ease-out }
+}
+@keyframes breathe { to { opacity: .68 } }
+.navGroup {display:none}
+@media (max-width: 680px) {
+  main.wrap, footer.wrap { width: calc(100% - clamp(36px, 11vw, 56px)) }
+  main.inner { padding-block: 28px 42px }
+  .inner h1 { font-size: clamp(24px, 6.5vw, 29px); line-height: 1.28 }
+  .inner .curriculum .tile { padding-inline: clamp(6px, 2vw, 12px) }
+  .inner .curriculum h2 { font-size: 17px }
+  .inner .curriculum p, .reader .prose p { line-height: 1.7 }
+  .insightGrid { grid-template-columns: minmax(0,1fr); gap: 24px }
+  .trail summary span { display: block; margin: 4px 0 0 18px }
+  .guidance details { padding-block: 18px }
+  .report-actions button:last-child:nth-child(odd) { grid-column: 1/-1 }
+}
+
+header nav.shown .navGroup {
+  display: block;
+  grid-column: 1 / -1;
+  padding: 10px 12px 2px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@keyframes slideIn { from { transform: translateY(4px) } }

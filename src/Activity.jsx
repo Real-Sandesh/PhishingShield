@@ -1,3 +1,7 @@
+import { hiddenKey, totalsKey } from './components/detection/storage'
+import { changeReports, hideActivities, visibleActivities, scanTotals, warningCounts } from './activityHistory'
+import SyncPanel from './academy/SyncPanel'
+import { Insights } from './academy/Insights'
 import { getLanguage, tr } from './i18n'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -162,7 +166,8 @@ function SignInNotice() {
 export function Dashboard({ owner, rows, user, labStats }) {
   const scans = readHistory(owner)
   const { target, done, counts, accuracy, percent } = summarize(rows)
-  const recent = combined(rows, scans).slice(0, 5)
+  const totals = scanTotals(owner, scans)
+  const recent = combined(visibleActivities(owner, rows), scans).slice(0, 5)
   const badges = [
     [BookOpen, 'First step', 'Complete a lesson', counts.lessons > 0],
     [Award, 'Full marks', 'Ace a quiz', rows.some(r => r.kind === 'quizzes' && !r.answers && r.score === r.max)],
@@ -177,11 +182,11 @@ export function Dashboard({ owner, rows, user, labStats }) {
           {tr('Signed in as')} {user.name}
         </p>
       )}
-      {owner ? <p>{tr('Based on up to six saved scans and your Academy activity.')}</p> : <SignInNotice />}
+      {owner ? <p>{tr('Local scan totals and Academy progress are kept separately from history.')}</p> : <SignInNotice />}
       <div className="stats">
         {[
-          ['Saved scans', scans.length],
-          ['High risk', scans.filter((s) => s.level === 'High').length],
+          ['Local scans', totals.count],
+          ['High risk', totals.high],
           ['Lessons', counts.lessons + ' / ' + catalog.lessons.length],
           ['Quiz accuracy', accuracy === null ? '—' : accuracy + '%'],
         ].map(([label, value]) => (
@@ -223,6 +228,7 @@ export function Dashboard({ owner, rows, user, labStats }) {
           </Link>
         </section>
       </div>
+      {owner && <Insights warnings={warningCounts(totals)} {...{ rows, user, done }} />}
       <Link className="row labShortcut" to="/simulation">
         <span>{tr('Simulation lab')}</span>
         <span className="inline">
@@ -260,8 +266,8 @@ export function Dashboard({ owner, rows, user, labStats }) {
           ))}
         </div>
       ) : (
-        <p>
-          {tr('No activity yet.')} <Link to="/scanner">{tr('Scan a link')}</Link> {tr('or')}{' '}
+        <p className="startHere">
+          {tr('No recent activity.')} <Link to="/scanner">{tr('Scan a link')}</Link> {tr('or')}{' '}
           <Link to="/academy">{tr('start a lesson')}</Link>.
         </p>
       )}
@@ -273,7 +279,7 @@ export function History(props) {
   if (!props.owner) return <div className="reader"><h1>{tr('History')}</h1><SignInNotice /></div>
   return <SavedHistory {...props} />
 }
-function SavedHistory({ owner, rows, update }) {
+function SavedHistory({ owner, rows }) {
   const [scans, setScans] = useState(() => readHistory(owner))
   const [params, setParams] = useSearchParams()
   const report = scans.find((item) => String(item.time) === params.get('report'))
@@ -287,7 +293,7 @@ function SavedHistory({ owner, rows, update }) {
   const [notice, setNotice] = useState('')
   const [sort, setSort] = useState('new')
   const [page, setPage] = useState(0)
-  const all = combined(rows, scans)
+  const all = combined(visibleActivities(owner, rows), scans)
   if (sort === 'old') all.reverse()
   if (sort === 'risk') all.sort((a, b) => (b.type ? b.score : -1) - (a.type ? a.score : -1))
   const matches = all.filter(
@@ -311,20 +317,23 @@ function SavedHistory({ owner, rows, update }) {
           ' ' +
           (items.length === 1 ? tr(describe(items[0])) : items.length + ' ' + tr('records')) +
           '? ' +
-          (learning ? tr('Learning progress will be recalculated. ') : '') +
+          tr('Dashboard totals, progress and achievements will stay saved.') + ' ' +
           tr('This cannot be undone.'),
       )
     )
       return
+    if (learning && !hideActivities(owner, items)) {
+      setNotice('Could not update history.')
+      return
+    }
     if (scanning) {
-      const next = scans.filter((r) => !items.includes(r))
-      if (!saveHistory(owner, next)) {
+      if (!changeReports(owner, null, items.filter(item => item.type))) {
         setNotice('Unable to clear scan history.')
         return
       }
-      setScans(next)
     }
-    if (learning) update(rows.filter((r) => !items.includes(r)))
+    setScans(readHistory(owner))
+    setPage(0)
     setNotice('Removed ' + items.length + (items.length === 1 ? ' record.' : ' records.'))
   }
   if (report)
@@ -339,7 +348,7 @@ function SavedHistory({ owner, rows, update }) {
       <h1>{tr('History')}</h1>
       <p>
         {tr(
-          'Academy activity and the last six local scans. Original inputs, live checks, private scans and batches are excluded.',
+          'Clearing history removes activity entries and saved reports. Your Academy progress, achievements and dashboard totals stay saved.',
         )}
       </p>
       <div className="toolbar" onChange={() => setPage(0)}>
@@ -411,8 +420,9 @@ function SavedHistory({ owner, rows, update }) {
           )}
         </>
       ) : (
-        <p className="empty">
+        <p className="startHere">
           {tr(all.length ? 'No matching activity. Try another filter.' : 'No saved activity yet.')}
+          {!all.length && <> <Link to="/scanner">{tr('Scan a link')}</Link> · <Link to="/academy">{tr('start a lesson')}</Link></>}
         </p>
       )}
     </>
@@ -428,6 +438,7 @@ function redactedScans(owner) {
   }))
 }
 export function Preferences({
+  cloudProgress,
   owner,
   languageControl,
   appearance,
@@ -453,10 +464,12 @@ export function Preferences({
     )
       return
     try {
+      localStorage.removeItem(hiddenKey(owner))
       localStorage.removeItem(progressKey(owner))
       update([])
       if (all) {
         if (!saveHistory(owner, [])) throw Error()
+        localStorage.removeItem(totalsKey(owner))
         localStorage.removeItem('phishingshield.language')
         localStorage.removeItem('phishingshield.theme')
         localStorage.removeItem('phishingshield.theme.v2')
@@ -472,7 +485,7 @@ export function Preferences({
   function exportData() {
     const link = document.createElement('a')
     link.href = URL.createObjectURL(
-      new Blob([JSON.stringify({ scans: redactedScans(owner), academy: rows }, null, 2)], {
+      new Blob([JSON.stringify({ scans: redactedScans(owner), academy: rows, totals: scanTotals(owner, readHistory(owner)) }, null, 2)], {
         type: 'application/json',
       }),
     )
@@ -514,6 +527,7 @@ export function Preferences({
         </div>
       </div>
       <h2 className="groupTitle">{tr('Data management')}</h2>
+      {owner && cloudProgress && <SyncPanel {...{owner, rows, update}} />}
       {!owner ? <SignInNotice /> : (
       <div className="options panel">
         <div>
