@@ -15,7 +15,11 @@
   &nbsp; · &nbsp; <a href="#privacy-and-saved-data">Privacy</a>
 </p>
 
+<<<<<<< HEAD
 ## Can you spot the real domain?
+=======
+## Quick Start 
+>>>>>>> 65d8bb9934e876251769e4c86ec12bf1ea49af9a
 
 Compare `www.paypal.com` with `paypal.com.account-review.test`. Both contain the same familiar name. In the second address, **`account-review.test`** is the domain, and `paypal.com` is a subdomain. The sample uses a fictional `.test` address.
 
