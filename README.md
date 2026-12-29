@@ -6,7 +6,7 @@ PhishingShield checks links, emails, SMS messages, and QR codes for signs of phi
 
 [Quick start](#quick-start) · [Privacy](#privacy-and-history) · [Configuration](#configuration) · [Testing](#verification) · [Deployment](#deployment) · [Security](SECURITY.md)
 
-## Quick Start
+## Quick Start 
 
 Install **Node.js 24.x** and **npm**. From the repository root, run
 
