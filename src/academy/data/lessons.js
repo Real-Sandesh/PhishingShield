@@ -409,7 +409,7 @@ export const lessons = [
     "title": "QR payments in Nepal",
     "description": "Check a shop payment and spot a fake refund request.",
     "level": "Beginner",
-    "duration": "3 min",
+    "duration": "12 min",
     "icon": "Smartphone",
     "content": [
       {
@@ -417,6 +417,21 @@ export const lessons = [
       },
       {
         "text": "Later, a caller offers a refund. Your wallet screen says “Send NPR 800”. Read the direction of the transaction. Approving a transfer sends your money even if the caller describes it as a refund."
+      },
+      {
+        "heading": "Before you scan"
+      },
+      {
+        "text": "Look for a second sticker covering the original code. If a menu asks for a wallet login or an app download, close it. A padlock alone cannot tell you who operates the page. Check cashback offers inside the wallet you already use."
+      },
+      {
+        "heading": "When a payment is unclear"
+      },
+      {
+        "text": "If a transaction is pending, check its status before paying again. As a seller, compare the amount and time in your account with the sale. A screenshot can show an old or edited payment."
+      },
+      {
+        "text": "For a disputed transfer, keep the reference number, receipt and time. Contact support in your app. Decline requests to share your screen, reveal a code or pay a recovery fee."
       }
     ],
     "takeaways": [
@@ -428,7 +443,7 @@ export const lessons = [
     "title": "Foreign employment offers in Nepal",
     "description": "Verify a recruiter before paying or sharing documents.",
     "level": "Beginner",
-    "duration": "3 min",
+    "duration": "12 min",
     "icon": "Smartphone",
     "content": [
       {
@@ -436,6 +451,21 @@ export const lessons = [
       },
       {
         "text": "Find the agency independently through the Department of Foreign Employment. Contact the agency through a verified number to check the job and the recruiter. Keep copies of messages and receipts if you suspect fraud."
+      },
+      {
+        "heading": "Compare the offer and the contract"
+      },
+      {
+        "text": "Compare the employer, salary, duties and deductions line by line. Ask for written corrections before signing. A forwarded post, a group of applicants or an initial payment for a small task cannot prove that a vacancy is genuine."
+      },
+      {
+        "heading": "Protect documents and payments"
+      },
+      {
+        "text": "Verify the website address and interview platform independently. Use an official private channel for required documents. Keep banking codes private. Avoid installing files sent by a stranger."
+      },
+      {
+        "text": "Pause if asked to keep the offer secret, pay to unlock work or send money to a personal wallet for a guaranteed visa. If you already paid, contact your bank or wallet promptly with the transaction reference."
       }
     ],
     "takeaways": [

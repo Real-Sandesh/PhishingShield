@@ -14,7 +14,7 @@ test('course contents have valid unique IDs, answers and lesson links', () => {
   }
 })
 test('each lesson has one timed quiz with unique prompts and valid choices', () => {
-  const sizes = { '3 min': 3, '8 min': 10, '9 min': 12, '10 min': 13, '12 min': 15 }
+  const sizes = { '8 min': 10, '9 min': 12, '10 min': 13, '12 min': 15 }
   const prompts = new Set()
   for (const lesson of catalog.lessons) {
     const linked = catalog.quizzes.filter(q => q.lessonId === lesson.id)
@@ -30,7 +30,7 @@ test('each lesson has one timed quiz with unique prompts and valid choices', () 
       assert.ok(q.explanation.trim())
     }
   }
-  assert.equal(prompts.size, 101)
+  assert.equal(prompts.size, 125)
 })
 test('retries affect accuracy but never double-count progress', () => {
   const max = catalog.quizzes[0].questions.length
@@ -126,4 +126,26 @@ test('manual sync is idempotent and keeps drafts, raw inputs and scan history of
   const merged = mergeProgress(local,remote)
   assert.equal(merged.length,4)
   assert.deepEqual(mergeProgress(merged,remote),merged)
+})
+
+test('expanded Nepal quizzes preserve earlier completions, scores and unfinished answers', async t => {
+  const {snapshot} = await import('./sync.js')
+  const saved = Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  const ids = ['qr-nepal-check','jobs-nepal-check']
+  const results = ids.map(id=>({kind:'quizzes',id,time:10,max:3,score:2}))
+  const drafts = results.map(row=>({...row,time:11,answers:[findItem('quizzes',row.id).questions[0].correctAnswer],score:1}))
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>JSON.stringify([...drafts,...results])}})
+  t.after(()=>{
+    if (saved) Object.defineProperty(globalThis,'localStorage',saved)
+    else delete globalThis.localStorage
+  })
+  const rows = loadProgress('learner')
+  assert.deepEqual(snapshot(rows),results)
+  const status = summarize(rows)
+  assert.equal(status.done,4)
+  assert.equal(status.accuracy,67)
+  for (const draft of drafts) {
+    assert.equal(status.draft('quizzes',draft.id).max,15)
+    assert.deepEqual(status.draft('quizzes',draft.id).answers,draft.answers)
+  }
 })

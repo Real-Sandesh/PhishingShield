@@ -51,7 +51,17 @@ export default defineConfig({
     },
   ],
   build: {
-    rolldownOptions: { input: ['index.html', 'privacy.html'] },
+    rolldownOptions: {
+      input: ['index.html', 'privacy.html'],
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'academy-content', test: /[\\/]src[\\/]academy[\\/]data[\\/]/ },
+            { name: 'translations', test: /[\\/]src[\\/]messages\.json$/ },
+          ],
+        },
+      },
+    },
   },
   server: {
     headers: {

@@ -1,7 +1,10 @@
 import { tr } from '../../i18n'
 import { useState, useMemo } from 'react'
 import {
-  ArrowUpRight,
+  ChevronRight,
+  ShieldAlert,
+  Landmark,
+  CreditCard,
   Globe2,
   Unlink2,
   Route,
@@ -18,6 +21,26 @@ import { modes } from './modes'
 import { analyze } from './analysisEngine'
 import RecentAnalyses from './RecentAnalyses'
 
+// Keep the mock and reference addresses together without trimming the batch library.
+const featured = [
+  ['Mock sign-in', ShieldAlert],
+  ['PayPal', CreditCard],
+  ['URL shortener', Unlink2],
+  ['Nepal Rastra Bank', Landmark],
+  ['Redirect parameter', Route],
+]
+
+function Address({ parsed }) {
+  const { host, domain, href } = parsed
+  const { pathname, search } = new URL(href)
+  const prefix = host.slice(0, host.length - domain.length)
+  return (
+    <bdi className="preview" dir="ltr">
+      {prefix}<strong>{domain}</strong>{pathname}{search}
+    </bdi>
+  )
+}
+
 const icons = {
   email: [Mail, Gift, AtSign],
   sms: [Wallet, Package, BriefcaseBusiness],
@@ -27,9 +50,13 @@ export default function Examples({ type, choose, history, show, isPrivate }) {
   const samples = useMemo(
     () => {
       if (view !== 'examples') return []
-      return Object.entries(modes[type].samples)
-        .slice(0, icons[type]?.length)
-        .map(([name, text]) => ({ name, text, result: analyze(type, text) }))
+      const library = modes[type].samples
+      const items = type === 'url'
+        ? featured
+        : Object.keys(library).slice(0, 3).map((name, i) => [name, icons[type]?.[i] ?? Globe2])
+      return items.map(([name, Icon]) => ({
+        name, Icon, text: library[name], result: analyze(type, library[name]),
+      }))
     },
     [type, view],
   )
@@ -58,37 +85,33 @@ export default function Examples({ type, choose, history, show, isPrivate }) {
           {saved ? (
             <RecentAnalyses history={history.slice(0, 3)} show={show} />
           ) : (
-            <div className="examples">
+            <div className="examples" data-type={type}>
               {type === 'url' && (
                 <p className="sampleHint">
-                  {tr('Choose a link to fill the scanner. Nothing opens. Addresses ending in .test are fictional.')}
+                  {tr('Choosing a URL fills the scanner. No site opens. The .test addresses are fictional.')}
                 </p>
               )}
-              {samples.map(({ name, text, result }, i) => {
-                const Icon = icons[type]?.[i] ?? (
-                  name === 'Redirect parameter' ? Route : name === 'URL shortener' ? Unlink2 : Globe2
-                )
-
-                return (
-                  <button
-                    key={name}
-                    onClick={() => {
-                      choose(text)
-                      setView('')
-                    }}
-                  >
-                    <span className="sample-icon">
-                      <Icon size={17} />
-                    </span>
-                    <span className="sample-name">{tr(name)}</span>
-                    <span className="preview">{text.replace(/^https?:\/\//, '')}</span>
-                    <span className={'risk ' + result.level}>
-                      {tr(result.level)} {tr('risk')}
-                    </span>
-                    <ArrowUpRight size={17} />
-                  </button>
-                )
-              })}
+              {samples.map(({ name, text, result, Icon }) => (
+                <button
+                  key={name}
+                  type="button"
+                  title={type === 'url' ? text : undefined}
+                  onClick={() => {
+                    choose(text)
+                    setView('')
+                  }}
+                >
+                  <span className="sample-icon">
+                    <Icon size={18} aria-hidden="true" />
+                  </span>
+                  <span className="sample-name">{tr(name)}</span>
+                  {type === 'url' ? <Address parsed={result.parsed} /> : <span className="preview">{text}</span>}
+                  <span className={'risk ' + result.level}>
+                    {tr(result.level)} {tr('risk')}
+                  </span>
+                  {type !== 'url' && <ChevronRight size={16} aria-hidden="true" />}
+                </button>
+              ))}
             </div>
           )}
         </>

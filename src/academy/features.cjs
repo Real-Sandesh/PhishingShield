@@ -28,9 +28,11 @@ const assert = require('node:assert/strict')
     await page.getByText('I already clicked a link').click()
     await pdf('Download PDF')
     await page.goto(base+'/academy/quizzes/qr-nepal-check')
-    for (const answer of ['Pay twice','Cancel the transfer','Their own transaction history']) {
+    const qr = catalog.quizzes.find(quiz=>quiz.id==='qr-nepal-check')
+    for (const [i,q] of qr.questions.entries()) {
+      const answer = i === 0 ? 'Pay twice' : q.options[q.correctAnswer]
       await page.locator('.option').filter({hasText:answer}).click()
-      if (!answer.startsWith('Their')) await button('Next question').click()
+      if (i+1 < qr.questions.length) await button('Next question').click()
     }
     await page.getByText('Review missed questions').click()
     await button('Retry missed questions').click()
@@ -39,7 +41,7 @@ const assert = require('node:assert/strict')
     const key = progressKey(owner)
     const rows = await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key)
     assert.equal(rows.length,1)
-    assert.equal(rows[0].score,2)
+    assert.equal(rows[0].score,14)
     await page.goto(base+'/dashboard')
     await page.getByText('Worth revisiting').waitFor()
     page.on('dialog', dialog => dialog.accept())

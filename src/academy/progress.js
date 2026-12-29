@@ -23,6 +23,10 @@ export function saveAnswer(rows, quiz, answers, time) {
 // These quizzes originally had three questions. Their order and options are unchanged.
 const originalQuizzes = new Set(['phishing-basics', 'email-spotting', 'fake-websites'])
 
+// Keep credit for both Nepal lessons completed before the 15-question update.
+export const isShortNepalQuiz = (id,max) =>
+  max === 3 && (id === 'qr-nepal-check' || id === 'jobs-nepal-check')
+
 export function loadProgress(owner) {
   if (!owner) return []
   try {
@@ -41,7 +45,8 @@ export function loadProgress(owner) {
         const item = findItem(row.kind, row.id)
         if (!item) return false
         const max = item.questions?.length ?? (row.kind === 'lessons' ? 0 : 1)
-        const original = row.kind === 'quizzes' && originalQuizzes.has(row.id) && row.max === 3
+        const original = row.kind === 'quizzes' && row.max === 3 &&
+          (originalQuizzes.has(row.id) || isShortNepalQuiz(row.id, row.max))
         if (row.max !== max && !original) return false
         if ('answers' in row) {
           if (row.kind !== 'quizzes' || !Array.isArray(row.answers) ||
@@ -72,7 +77,7 @@ export function summarize(rows) {
       if (!quiz) continue
       if (row.answers) {
         if (!drafts.has(row.id)) drafts.set(row.id, row)
-      } else if (row.max === quiz.questions.length) {
+      } else if (row.max === quiz.questions.length || isShortNepalQuiz(row.id,row.max)) {
         passed.add('quizzes/' + row.id)
         passed.add('lessons/' + quiz.lessonId)
       }

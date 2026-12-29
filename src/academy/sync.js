@@ -1,4 +1,4 @@
-import { findItem } from './progress.js'
+import { findItem, isShortNepalQuiz } from './progress.js'
 
 // Allow only completed course results. Never copy free text, drafts or scanner records.
 export function snapshot(rows) {
@@ -8,7 +8,7 @@ export function snapshot(rows) {
     const {kind,id,time,score,max} = row
     if (kind !== 'quizzes' && kind !== 'scenarios') continue
     const item = findItem(kind,id)
-    if (!item || max !== (item.questions?.length ?? 1)) continue
+    if (!item || (max !== (item.questions?.length ?? 1) && !isShortNepalQuiz(id,max))) continue
     if (!Number.isSafeInteger(time) || time <= 0 || time > Date.now()+300000 ||
         !Number.isInteger(score) || score < 0 || score > max) continue
     // A later failed scenario does not erase a previous pass.

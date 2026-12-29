@@ -820,6 +820,138 @@ export const quizzes = [
           "Their own transaction history"
         ],
         "explanation": "Check for the credit in your own app before releasing goods."
+      },
+      {
+        "id": "q4",
+        "question": "A second QR sticker covers the printed code at a tea shop. What should you do?",
+        "correctAnswer": 1,
+        "options": [
+          "Use whichever code scans faster",
+          "Ask staff for a verified payment method",
+          "Trust the newer sticker"
+        ],
+        "explanation": "Someone may have covered the original code. Verify the destination before paying."
+      },
+      {
+        "id": "q5",
+        "question": "Your bill is NPR 480 but the payment screen shows NPR 4,800. What matters most?",
+        "correctAnswer": 0,
+        "options": [
+          "Stop and correct the amount before approval",
+          "Pay now and request a refund later",
+          "Approve if the shop name matches"
+        ],
+        "explanation": "The payee and the amount both need to match your purchase."
+      },
+      {
+        "id": "q6",
+        "question": "A menu QR opens a wallet sign-in form. What is the safer response?",
+        "correctAnswer": 2,
+        "options": [
+          "Enter your wallet password",
+          "Try a second wallet account",
+          "Close the form and ask for the menu"
+        ],
+        "explanation": "A menu should not require your wallet credentials. A QR can lead to a fake login page."
+      },
+      {
+        "id": "q7",
+        "question": "A caller asks for your OTP to reverse a QR payment. What do you do?",
+        "correctAnswer": 1,
+        "options": [
+          "Read the code if the caller knows the amount",
+          "End the call and contact support through the app",
+          "Send a screenshot of the OTP"
+        ],
+        "explanation": "Knowing the transaction amount does not prove the caller works for your provider."
+      },
+      {
+        "id": "q8",
+        "question": "Your wallet says Pending and the merchant asks you to scan again. What comes first?",
+        "correctAnswer": 0,
+        "options": [
+          "Check the original transaction with your provider",
+          "Pay the full amount again",
+          "Delete the pending notification"
+        ],
+        "explanation": "The first transfer might still complete. A second payment could charge you twice."
+      },
+      {
+        "id": "q9",
+        "question": "A prize message asks you to scan a code to claim cashback. How can you check the offer?",
+        "correctAnswer": 2,
+        "options": [
+          "Call the number printed beside the code",
+          "Trust the logo in the message",
+          "Open the wallet yourself and check its offers"
+        ],
+        "explanation": "An independently opened app gives you a way to verify the offer outside the message."
+      },
+      {
+        "id": "q10",
+        "question": "Which detail is most useful when asking support about a disputed payment?",
+        "correctAnswer": 1,
+        "options": [
+          "Your login password",
+          "The transaction reference and time",
+          "The next OTP you receive"
+        ],
+        "explanation": "A reference helps support locate the payment without exposing your sign-in secrets."
+      },
+      {
+        "id": "q11",
+        "question": "A payment QR opens a website with a padlock icon. What can you conclude?",
+        "correctAnswer": 0,
+        "options": [
+          "The connection is encrypted but the operator still needs verification",
+          "The shop owns the website",
+          "Every payment is refundable"
+        ],
+        "explanation": "An encrypted connection can also lead to a dishonest website."
+      },
+      {
+        "id": "q12",
+        "question": "A supposed support agent wants to watch your screen while you pay. What is the risk?",
+        "correctAnswer": 2,
+        "options": [
+          "Only the QR image can be seen",
+          "Screen sharing automatically hides notifications",
+          "Private codes and account details may be exposed"
+        ],
+        "explanation": "Decline unexpected screen-sharing requests during financial transactions."
+      },
+      {
+        "id": "q13",
+        "question": "You sent money to an unfamiliar recipient by mistake. What should you do promptly?",
+        "correctAnswer": 1,
+        "options": [
+          "Pay a stranger who promises recovery",
+          "Contact your provider through a verified channel and save the receipt",
+          "Erase the payment record"
+        ],
+        "explanation": "Report the transfer quickly. A promise to recover money for an upfront fee can be another scam."
+      },
+      {
+        "id": "q14",
+        "question": "A shop receives a screenshot for NPR 2,000 but its app shows a credit of NPR 200. Which amount should the shop rely on?",
+        "correctAnswer": 0,
+        "options": [
+          "The amount confirmed in the shop’s own account",
+          "The larger amount on the screenshot",
+          "The amount the buyer reads aloud"
+        ],
+        "explanation": "Match the incoming transaction, time and amount before handing over goods."
+      },
+      {
+        "id": "q15",
+        "question": "A QR code asks you to install an unfamiliar app to finish paying. What is a safer alternative?",
+        "correctAnswer": 2,
+        "options": [
+          "Install the file linked on the page",
+          "Disable the phone’s security warning",
+          "Use your existing trusted payment app or another payment method"
+        ],
+        "explanation": "Unexpected software downloads can put your device and payment accounts at risk."
       }
     ]
   },
@@ -861,6 +993,138 @@ export const quizzes = [
           "Your wallet PIN"
         ],
         "explanation": "Messages and receipts document what happened."
+      },
+      {
+        "id": "q4",
+        "question": "A real agency appears in an official directory. What still needs checking?",
+        "correctAnswer": 2,
+        "options": [
+          "Whether its logo is colourful",
+          "Whether the chat group has many members",
+          "Whether the agency authorized this recruiter and vacancy"
+        ],
+        "explanation": "A scammer can borrow the name of a real agency. Ask its office about the specific vacancy."
+      },
+      {
+        "id": "q5",
+        "question": "An offer letter lists a different employer from the advertisement. What should you do?",
+        "correctAnswer": 1,
+        "options": [
+          "Assume they are the same company",
+          "Request a written explanation and verify both names",
+          "Sign before asking about the difference"
+        ],
+        "explanation": "Check who will actually employ you before committing."
+      },
+      {
+        "id": "q6",
+        "question": "A recruiter asks for a passport photo in a public group chat. How should you respond?",
+        "correctAnswer": 0,
+        "options": [
+          "Verify the need and request an official private submission channel",
+          "Post it briefly and then delete it",
+          "Share it with every group administrator"
+        ],
+        "explanation": "Other members can copy a document before you remove it."
+      },
+      {
+        "id": "q7",
+        "question": "An agent offers a guaranteed visa for an extra payment to a personal wallet. What is the warning sign?",
+        "correctAnswer": 2,
+        "options": [
+          "The use of Nepali in the message",
+          "A daytime phone call",
+          "An unverified payment tied to a guaranteed outcome"
+        ],
+        "explanation": "Ask the verified agency for the purpose, recipient and documentation of any charge."
+      },
+      {
+        "id": "q8",
+        "question": "A job website looks familiar but its domain has one extra letter. What should you do?",
+        "correctAnswer": 1,
+        "options": [
+          "Rely on the familiar page design",
+          "Find the official site independently before signing in",
+          "Use the emailed link in a private tab"
+        ],
+        "explanation": "A private tab cannot make a lookalike domain trustworthy."
+      },
+      {
+        "id": "q9",
+        "question": "Your contract shows a lower salary than the voice message promised. What is the safest next step?",
+        "correctAnswer": 0,
+        "options": [
+          "Resolve the difference in writing before signing",
+          "Rely on the voice message alone",
+          "Sign and discuss it after travelling"
+        ],
+        "explanation": "Compare written pay, duties and deductions with the original offer."
+      },
+      {
+        "id": "q10",
+        "question": "A chat account says your application will fail unless you share a banking OTP. What should you do?",
+        "correctAnswer": 2,
+        "options": [
+          "Share it before it expires",
+          "Forward the entire bank message",
+          "Refuse and verify the request through official channels"
+        ],
+        "explanation": "A banking code can authorize account access or a payment. Keep it private."
+      },
+      {
+        "id": "q11",
+        "question": "A friend forwards a vacancy from a large social media group. How much does that confirm?",
+        "correctAnswer": 1,
+        "options": [
+          "The employer approved the post",
+          "Only that your friend received the post",
+          "The advertised pay is guaranteed"
+        ],
+        "explanation": "A trusted friend can unknowingly forward an unverified offer."
+      },
+      {
+        "id": "q12",
+        "question": "An interview invitation includes an unfamiliar installation file. What is a safer way to join?",
+        "correctAnswer": 0,
+        "options": [
+          "Confirm the platform and get it from its official source",
+          "Run the attachment first",
+          "Turn off device protection to install it"
+        ],
+        "explanation": "Confirm the meeting separately before installing software or granting permissions."
+      },
+      {
+        "id": "q13",
+        "question": "A recruiter insists you must not discuss the offer with anyone. Why pause?",
+        "correctAnswer": 2,
+        "options": [
+          "It proves the position is exclusive",
+          "It means the interview is complete",
+          "Secrecy can prevent independent checks"
+        ],
+        "explanation": "Pressure to avoid a second opinion can isolate you from useful advice."
+      },
+      {
+        "id": "q14",
+        "question": "You paid a suspicious recruitment deposit yesterday. Who should you contact about the transfer first?",
+        "correctAnswer": 1,
+        "options": [
+          "An unknown person offering paid recovery",
+          "Your bank or wallet through its official support channel",
+          "Only the recruiter who requested it"
+        ],
+        "explanation": "Report the transaction promptly and keep the reference number, receipt and messages."
+      },
+      {
+        "id": "q15",
+        "question": "A supposed employer pays you for a small online task and then asks for a deposit to unlock more jobs. What does the first payment prove?",
+        "correctAnswer": 0,
+        "options": [
+          "Only that one payment arrived",
+          "Future deposits are protected",
+          "The employer has been verified"
+        ],
+        "explanation": "A small payout can build trust before a larger request. Do not deposit money to unlock tasks."
       }
     ]
   },

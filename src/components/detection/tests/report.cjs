@@ -20,6 +20,18 @@ const { tmpdir } = require('node:os')
     await page.setViewportSize({ width: 320, height: 760 })
     await button('Try an example').click()
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320)
+    for (const width of [320,390,1280]) {
+      await page.setViewportSize({width,height:920})
+      const list = page.locator('.examples')
+      assert.deepEqual(await list.locator('.sample-name').allTextContents(),
+        ['Mock sign-in','PayPal','URL shortener','Nepal Rastra Bank','Redirect parameter'])
+      assert.equal(await list.locator('.preview strong').first().innerText(),'account-review.test')
+      assert.equal(await list.evaluate(el=>el.scrollWidth <= el.clientWidth),true)
+      assert.ok(await list.locator('.preview').evaluateAll(nodes=>nodes.every(n=>n.scrollWidth <= n.clientWidth)))
+      assert.deepEqual(await page.evaluate(async()=> (await axe.run('.examples')).violations.map(v=>v.id)),[])
+      if (process.env.REPORT_SHOTS) await list.screenshot({path:join(tmpdir(),'examples-'+width+'.png')})
+    }
+    await page.setViewportSize({width:320,height:760})
     await page.locator('.examples button').filter({ hasText: 'Nepal Rastra Bank' }).click()
     assert.equal(await page.locator('#address').inputValue(), 'https://www.nrb.org.np/')
     await button('Scan URL').click()
