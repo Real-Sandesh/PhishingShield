@@ -6,7 +6,7 @@ PhishingShield checks links, emails, SMS messages, and QR codes for signs of phi
 
 [Quick start](#quick-start) · [Privacy](#privacy-and-history) · [Configuration](#configuration) · [Testing](#verification) · [Deployment](#deployment) · [Security](SECURITY.md)
 
-## Quick start
+## Quick Start
 
 Install **Node.js 24.x** and **npm**. From the repository root, run
 
@@ -151,7 +151,7 @@ npm audit
 `verify` runs lint, Node tests, the production build, and checks for exposed secrets in the build and Git. The production preview uses a temporary local API and an in-memory account database. It tests offline recovery, registration, saved activity, and cross-tab logout.
 
 ### Interface checks
-
+ 
 With Chrome installed and `npm run dev` running, open a second terminal.
 
 | Command | Coverage |
@@ -203,5 +203,6 @@ Run `npm run vercel:config` without arguments to restore Supabase routing. The g
 Before public use, restrict outbound network access, block private services and metadata endpoints, disable callback query and request-body logging, and enforce shared quotas at the gateway. Use one account service process until session state is shared. Verify deep links, API routes, session cookies, and OAuth callbacks on the target host.
 
 ## Security
+
 
 Read [SECURITY.md](SECURITY.md) for private reporting instructions and the [security audit report](SECURITY_AUDIT_REPORT.md) for test results, known limitations, and deployment checks. Use the simulation only with fictional data in an authorized training environment.
