@@ -1,3 +1,4 @@
+import { accountInput, normalizeEmail, validUsername, validNewPassword } from '../server/accountInput.js'
 import { mergeAtomic, progressStore, syncMetadata } from '../server/academySync.js'
 import { snapshot } from '../src/academy/sync.js'
 import { createHash } from 'node:crypto'
@@ -5,6 +6,34 @@ import { createHash } from 'node:crypto'
 
 const clean = (value, max) => typeof value === 'string' && value.length <= max &&
   !/\p{Cc}/u.test(value) ? value.trim() : ''
+
+// Never use the request's cookies or a browser-facing client for this lookup.
+async function privateLookup(url, rpc, body) {
+  const secret = process.env.SUPABASE_SECRET_KEY
+  if (!secret?.startsWith('sb_secret_')) throw Error('Username service unavailable')
+  const response = await fetch(url + '/rest/v1/rpc/' + rpc, {
+    method: 'POST',
+    headers: { apikey: secret, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(5000),
+    redirect: 'error',
+    cache: 'no-store',
+  })
+  if (!response.ok) throw Error('Username service unavailable')
+  return response.json()
+}
+
+async function emailStatus(url, address) {
+  const status = await privateLookup(url, 'account_email_status', { address })
+  if (!['password', 'taken', 'available'].includes(status)) throw Error('Invalid email status')
+  return status
+}
+
+async function resolveUsername(url, username) {
+  const email = await privateLookup(url, 'resolve_login_username', { login_name: username.toLowerCase() })
+  if (email !== null && typeof email !== 'string') throw Error('Unexpected username response')
+  return email
+}
 
 async function readBody(req) {
   if (req.body !== undefined) return req.body
@@ -40,7 +69,7 @@ export default async function handler(req, res) {
     const google = process.env.SUPABASE_GOOGLE_ENABLED === 'true'
     const callback = origin + '/api/auth/google/callback'
     const oauth = action === 'google' || action === 'google/callback'
-    const post = ['login', 'register', 'profile', 'logout', 'progress'].includes(action)
+    const post = ['login', 'register', 'profile', 'logout', 'progress', 'forgot', 'reset'].includes(action)
     if (!post && !oauth && action !== 'session') return fail(404, 'unknown')
     if (req.method !== (post ? 'POST' : 'GET')) return fail(405, 'invalid')
     if (!oauth && ((post || req.headers.origin) && req.headers.origin !== origin ||
@@ -49,10 +78,43 @@ export default async function handler(req, res) {
     if (post && (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '') ||
         Number(req.headers['content-length']) > 4096)) return fail(400, 'invalid')
 
-    const guest = { emailAuth: true, configured: google, user: null }
+    const guest = { emailAuth: true, emailRegistration: true, emailRecovery: true, configured: google, user: null }
     // Skip SDK initialization for visitors without a session cookie (including chunked cookies).
     if (action === 'session' && !/(?:^|;\s*)__Host-ps-cloud(?:\.\d+)?=/.test(req.headers.cookie || ''))
       return send(200, guest)
+    if (action === 'forgot' || action === 'reset') {
+      const body = await readBody(req)
+      const email = normalizeEmail(body?.email)
+      if (!email) return fail(400, 'invalidEmail')
+      // Never store a recovery session in the browser or reuse a sign-in cookie.
+      const { createClient } = await import('@supabase/supabase-js')
+      const { auth } = createClient(url, key, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      })
+      if (action === 'forgot') {
+        if (await emailStatus(url, email) === 'password') {
+          const { error } = await auth.resetPasswordForEmail(email)
+          if (error?.status >= 500 || error?.name === 'AuthRetryableFetchError') return fail(503, 'mailUnavailable')
+        }
+        return send(200, { sent: true })
+      }
+      if (!validNewPassword(body.password)) return fail(400, 'invalidPassword')
+      if (typeof body.code !== 'string' || !/^\d{6,10}$/.test(body.code)) return fail(400, 'invalidCode')
+      const { data, error } = await auth.verifyOtp({ type: 'recovery', email, token: body.code })
+      if (error?.status === 429) return fail(429, 'busy')
+      if (error || !data.session) return fail(400, 'invalidCode')
+      let changed = false
+      try {
+        if (data.user?.email?.toLowerCase() !== email || await emailStatus(url, email) !== 'password')
+          return fail(400, 'invalidCode')
+        const result = await auth.updateUser({ password: body.password })
+        if (result.error) return fail(400, 'resetRejected')
+        changed = true
+      } finally {
+        await auth.signOut({ scope: changed ? 'global' : 'local' })
+      }
+      return send(200, { reset: true })
+    }
     const { createServerClient, parseCookieHeader, serializeCookieHeader } = await import('@supabase/ssr')
     const jar = new Map(parseCookieHeader(req.headers.cookie || '').map(c => [c.name, c.value]))
     const changes = new Map()
@@ -74,11 +136,12 @@ export default async function handler(req, res) {
     const { auth } = client
     function account(user) {
       const meta = user.user_metadata || {}
-      const name = clean(meta.display_name, 60) || clean(meta.full_name, 60) ||
+      const username = validUsername(meta.login_username) ? meta.login_username : undefined
+      const name = clean(meta.display_name, 60) || username || clean(meta.full_name, 60) ||
         user.email?.split('@')[0].slice(0, 60) || 'Member'
       send(200, {
         ...guest, cloudProgress: true, storageId: createHash('sha256').update(url + ':' + user.id).digest('hex'),
-        user: { name, email: user.email, bio: clean(meta.bio, 160),
+        user: { name, username, email: user.email, bio: clean(meta.bio, 160),
           provider: user.app_metadata?.provider, createdAt: user.created_at, lastLogin: user.last_sign_in_at },
       })
     }
@@ -128,18 +191,35 @@ export default async function handler(req, res) {
       const result = await auth.updateUser({ data: { display_name, bio: bio.trim() } })
       return result.error ? fail(503, 'unavailable') : account(result.data.user)
     }
-    const { username, password } = await readBody(req)
-    const email = clean(username, 254)
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || typeof password !== 'string' ||
-        password.length < 15 || password.length > 128) return fail(400, 'invalidEmail')
-    const { data, error } = action === 'register'
-      ? await auth.signUp({ email, password, options: { emailRedirectTo: callback } })
+    const register = action === 'register'
+    const input = accountInput(action, await readBody(req))
+    if (!input) return fail(400, register ? 'invalidRegistration' : 'credentials')
+    const { username, password } = input
+    let email = input.email
+    if (username) {
+      // Check availability before creating an account. The DB constraint handles races.
+      let matched
+      try {
+        if (register && await emailStatus(url, email) !== 'available') return fail(409, 'taken')
+        matched = await resolveUsername(url, username)
+      }
+      catch { return fail(503, register ? 'registrationUnavailable' : 'usernameUnavailable') }
+      if (register && matched) return fail(409, 'taken')
+      if (!register) {
+        if (!matched) return fail(400, 'credentials')
+        email = matched
+      }
+    }
+    const { data, error } = register
+      ? await auth.signUp({ email, password, options: { emailRedirectTo: callback, data: { login_username: username } } })
       : await auth.signInWithPassword({ email, password })
     if (error?.status === 429) return fail(429, 'busy')
     if (error?.status >= 500 || error?.name === 'AuthRetryableFetchError') return fail(503, 'unavailable')
+    if (register && (['user_already_exists', 'email_exists'].includes(error?.code) ||
+        data?.user?.identities?.length === 0)) return fail(409, 'taken')
     if (error?.code === 'email_not_confirmed' || (!error && !data.session))
       return fail(403, 'confirmEmail')
-    if (error) return fail(400, action === 'register' ? 'invalidEmail' : 'emailCredentials')
+    if (error) return fail(400, register ? 'invalidRegistration' : 'credentials')
     return account(data.user)
   } catch {
     return fail(503, 'unavailable')

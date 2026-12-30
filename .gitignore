@@ -48,6 +48,7 @@ dist-ssr
 *.db*
 *.sql
 !/server/academy-progress.sql
+!/server/account-usernames.sql
 *.zip
 *credentials*.json
 client_secret*.json

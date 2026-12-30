@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
-  Eye, EyeOff, LockKeyhole, ArrowRight, Pencil, CalendarDays, Clock3,
+  Eye, EyeOff, Mail, ArrowRight, Pencil, CalendarDays, Clock3,
   KeyRound, LogIn, LogOut, LayoutDashboard, Check, CircleCheck, ShieldCheck,
 } from 'lucide-react'
 import './profile.css'
@@ -30,94 +30,189 @@ function Google() {
 
 const failures = {
   confirmEmail: 'Check your email to confirm your account, then sign in.',
-  invalidEmail: 'Use a valid email and a password of 15 to 128 characters.',
-  emailCredentials: 'Incorrect email or password.',
+  invalidRegistration: 'Enter a valid username, email and a password of 15 to 128 characters.',
+  usernameUnavailable: 'Username sign-in is unavailable. Try your email address.',
+  registrationUnavailable: 'Registration is temporarily unavailable. Please try again later.',
   invalidProfile: 'Enter a name and a short introduction without control characters.',
   signedOut: 'Your session ended. Sign in again.',
   invalid: 'Use a valid username and a password of 15 to 128 characters.',
-  credentials: 'Incorrect username or password.',
-  taken: 'That username is taken. Try another one.',
+  credentials: 'Incorrect username, email or password.',
+  taken: 'That username or email is taken. Already registered? Use your original sign-in method.',
+  usePassword: 'An account already uses this email. Sign in with your password or reset it.',
+  invalidEmail: 'Enter a valid email address.',
+  invalidCode: 'This code is incorrect or expired. Try again or request a new code.',
+  invalidPassword: 'Use 15–128 characters for your new password.',
+  mailUnavailable: 'Password recovery by email is unavailable on this server.',
+  resetRejected: 'Choose a different password and request a new code.',
+  mismatch: 'The passwords do not match.',
+  outdated: 'The account server needs an update. Restart the API and refresh this page.',
+  expiredVerification: 'Verification expired. Choose Forgot password and verify with Google again.',
+  googleMailbox: 'Use a Gmail or Google Workspace address to verify with Google.',
+  noPassword: 'No password account is linked to that email. If you joined with Google, use Continue with Google.',
   busy: 'Too many attempts. Wait a minute and try again.',
   forbidden: 'Open the site at its configured address and try again.',
   unavailable: 'Sign-in server unavailable.',
 }
-function LocalForm({ submit, email }) {
-  const [register, setRegister] = useState(false)
+const titles = {
+  login: 'Sign in', register: 'Create account', forgot: 'Forgot password?',
+  reset: 'Reset password',
+}
+
+function SignIn({ account, submit, initialError }) {
+  const googleReset = new URLSearchParams(useLocation().search).get('reset') === 'google'
+  const verified = googleReset && account.recoveryEmail || null
+  const [mode, setMode] = useState(verified ? 'reset' : 'login')
+  const [verify, setVerify] = useState(false)
   const [visible, show] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [failure, fail] = useState('')
+  const [email, setEmail] = useState(verified || '')
+  const [failure, fail] = useState(googleReset && !verified ? 'expiredVerification' : initialError)
+  const [notice, notify] = useState('')
+  const heading = useRef(null)
+  const register = mode === 'register'
+  const login = mode === 'login'
+  const forgot = mode === 'forgot'
+  const reset = mode === 'reset'
+  const recovery = reset || forgot
+  const [proof, setProof] = useState(Boolean(verified))
+  const googleProof = reset && proof
+  const showForm = !forgot || account.emailRecovery
+  const recoveryLink = forgot && account.googleRecovery
+  const label = verify ? 'Verify email' : forgot ? 'Send reset code' : titles[mode]
+
+  function change(next, message = '') {
+    setMode(next)
+    setProof(false)
+    setVerify(false)
+    notify(message)
+    fail('')
+    show(false)
+    heading.current?.focus()
+  }
+
   async function send(event) {
     event.preventDefault()
     if (busy) return
-    const form = event.currentTarget
-    const fields = new FormData(form)
+    const values = Object.fromEntries(new FormData(event.currentTarget))
+    if (register && !account.emailRegistration) return fail('outdated')
+    if (googleProof) values.google = true
+    if (reset && values.password !== values.repeat) return fail('mismatch')
+    delete values.repeat
+    if (register || forgot) setEmail(values.email.trim())
     setBusy(true)
     fail('')
-    const problem = await submit(register ? 'register' : 'login', {
-      username: fields.get('username').trim(),
-      password: fields.get('password'),
-    })
+    notify('')
+    const problem = await submit(mode, values)
     setBusy(false)
-    if (problem) fail(failures[problem] || failures.unavailable)
+    if (problem === 'verifyEmail') {
+      show(false)
+      setVerify({ username: values.username })
+      notify('Enter the code we emailed you to finish creating your account.')
+      heading.current?.focus()
+    } else if (problem === 'confirmEmail') change('login', failures.confirmEmail)
+    else if (problem) fail(problem)
+    else if (forgot) change('reset', 'If a password account matches this email, a code will arrive shortly.')
+    else if (reset) change('login', 'Password updated. Sign in with your new password.')
   }
+
   return (
     <>
-      <form className="credentials" onSubmit={send} method="post">
-        <label htmlFor="username">{tr(email ? 'Email' : 'Username')}</label>
-        <input
-          id="username"
-          name="username"
-          autoComplete="username"
-          required
-          type={email ? 'email' : 'text'}
-          maxLength={email ? 254 : 32}
-          minLength={3}
-          pattern={email ? undefined : '[a-zA-Z0-9_]{3,32}'}
-          title={email ? undefined : tr('3–32 letters, numbers or underscores')}
-          autoCapitalize="none"
-          spellCheck={false}
-        />
-        {register && !email && <small>{tr('3–32 letters, numbers or underscores')}</small>}
-        <label htmlFor="password">{tr('Password')}</label>
-        <div className="secretField">
-          <input
-            id="password"
-            name="password"
-            type={visible ? 'text' : 'password'}
-            autoComplete={register ? 'new-password' : 'current-password'}
-            required
-            minLength={15}
-            maxLength={128}
-          />
-          <button
-            type="button"
-            className="icon-button"
-            onClick={() => show(!visible)}
-            aria-label={tr(visible ? 'Hide password' : 'Show password')}
-          >
-            {visible ? <EyeOff /> : <Eye />}
-          </button>
-        </div>
-        {register && <small>{tr('Use 15–128 characters. Choose a unique passphrase.')}</small>}
-        {failure && <p role="alert">{tr(failure)}</p>}
+      <div className="accessHeading">
+        {recovery || verify
+          ? <span>{forgot || verify ? <Mail aria-hidden="true" /> : <KeyRound aria-hidden="true" />}</span>
+          : <img src="/phishingshield.svg" alt="" width="44" />}
+        <h1 tabIndex={-1} ref={heading}>{tr(verify ? 'Verify email' : titles[mode])}</h1>
+        {forgot && <p>{tr(recoveryLink && !showForm
+          ? 'Verify your Gmail address with Google to choose a new password.'
+          : showForm ? 'Enter the email you used to create your account.' : failures.mailUnavailable)}
+          {account.configured && ' ' + tr('If you joined with Google, use Continue with Google.')}</p>}
+        {!recovery && !verify && <p>{tr(login
+          ? 'Access your scan history and Academy progress.'
+          : 'Save your scans and track your Academy progress.')}</p>}
+      </div>
+      {account.configured && !recovery && !verify && (
+        <>
+          <a className="google" href="/api/auth/google"><Google />{tr('Continue with Google')}</a>
+          <div className="divider">{tr('or')}</div>
+        </>
+      )}
+      {recoveryLink && <a className="google" href="/api/auth/google/recover">
+        <Google />{tr('Verify with Google')}
+      </a>}
+      {recoveryLink && showForm && <div className="divider">{tr('or')}</div>}
+      {showForm && <form key={mode} className="credentials" onSubmit={send} method="post">
+        {notice && <p className="formNotice" role="status">{tr(notice)}</p>}
+        {!recovery && !verify && (
+          <div className="accessField">
+            <label htmlFor="username">{tr(register ? 'Username' : 'Username or email')}</label>
+            <input id="username" name="username" autoComplete="username" required type="text"
+              maxLength={register ? 32 : 254} minLength={3}
+              pattern={register ? '[a-zA-Z0-9_]{3,32}' : undefined}
+              aria-describedby={register ? 'username-help' : undefined}
+              autoCapitalize="none" spellCheck={false} />
+            {register && <small id="username-help">{tr('3–32 letters, numbers or underscores')}</small>}
+          </div>
+        )}
+        {verify && <input type="hidden" name="username" value={verify.username} />}
+        {!login && (
+          <div className="accessField">
+            <label htmlFor="email">{tr('Email')}</label>
+            <input id="email" name="email" type="email" placeholder="name@gmail.com"
+              autoComplete={reset ? 'username' : 'email'} autoCapitalize="none"
+              spellCheck={false} maxLength={254} required readOnly={busy || reset || !!verify}
+              value={email} onChange={e => setEmail(e.target.value)} />
+          </div>
+        )}
+        {((reset && !googleProof) || verify) && (
+          <div className="accessField">
+            <label htmlFor="code">{tr('Verification code')}</label>
+            <input id="code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code"
+              required pattern="[0-9]{6,10}" maxLength={10} />
+          </div>
+        )}
+        {!forgot && (
+          <div className="accessField" hidden={!!verify}>
+            <div className="passwordRow">
+              <label htmlFor="password">{tr(reset ? 'New password' : 'Password')}</label>
+              {login && <button type="button" disabled={busy} onClick={() => change('forgot')}>
+                {tr('Forgot password?')}
+              </button>}
+            </div>
+            <div className="secretField">
+              <input id="password" name="password" type={visible ? 'text' : 'password'}
+                autoComplete={login ? 'current-password' : 'new-password'}
+                aria-describedby={!login ? 'password-help' : undefined}
+                required readOnly={busy} minLength={15} maxLength={128} />
+              <button type="button" className="icon-button" onClick={() => show(!visible)}
+                aria-label={tr(visible ? 'Hide password' : 'Show password')}>
+                {visible ? <EyeOff /> : <Eye />}
+              </button>
+            </div>
+            {!login && <small id="password-help">{tr('Use 15–128 characters. Choose a unique passphrase.')}</small>}
+          </div>
+        )}
+        {reset && <div className="accessField">
+          <label htmlFor="repeat">{tr('Confirm new password')}</label>
+          <input id="repeat" name="repeat" type={visible ? 'text' : 'password'}
+            autoComplete="new-password" required minLength={15} maxLength={128} />
+        </div>}
+        {failure && <p className="formNotice" role="alert">{tr(Object.hasOwn(failures, failure)
+          ? failures[failure] : 'Sign-in failed or was cancelled. Try again.')}</p>}
         <button type="submit" className="primary" disabled={busy}>
-          {tr(busy ? 'Please wait…' : register ? 'Create account' : 'Sign in')}
+          {tr(busy ? 'Please wait…' : label)}<ArrowRight size={17} aria-hidden="true" />
         </button>
-      </form>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => {
-          setRegister(!register)
-          fail('')
-          show(false)
-        }}
-      >
-        {tr(register ? 'Already registered? Sign in' : 'New here? Create an account')}
-      </button>
+      </form>}
+      <div className="accessLinks">
+        {verify && <button disabled={busy} onClick={() => change('register')}>{tr('Request a new code')}</button>}
+        {reset && !googleProof && <button disabled={busy} onClick={() => change('forgot')}>{tr('Request a new code')}</button>}
+        <button disabled={busy} onClick={() => change(login ? 'register' : 'login')}>
+          {tr(login ? 'New here? Create an account' : register && !verify ? 'Already registered? Sign in' : 'Back to sign in')}
+        </button>
+      </div>
     </>
   )
 }
+
 function OfflineSignIn({ load }) {
   const [busy, setBusy] = useState(false)
   async function retry() {
@@ -136,53 +231,6 @@ function OfflineSignIn({ load }) {
         {tr(busy ? 'Please wait…' : 'Try again')}
       </button>
     </div>
-  )
-}
-
-function GoogleAccess({ account, load }) {
-  const [details, setDetails] = useState(false)
-  const content = (
-    <>
-      <Google />
-      {tr('Continue with Google')}
-    </>
-  )
-  if (account?.configured)
-    return (
-      <a className="google" href="/api/auth/google">
-        {content}
-      </a>
-    )
-  const local = ['localhost', '127.0.0.1'].includes(window.location.hostname)
-  return (
-    <>
-      <button
-        className="google"
-        type="button"
-        aria-expanded={details}
-        onClick={() => {
-          setDetails(!details)
-          if (!details) void load()
-        }}
-      >
-        {content}
-      </button>
-      {details && (
-        <div className="setupHelp" role="status">
-          <p>{tr('Google sign-in has not been configured yet.')}</p>
-          {local && (
-            <>
-              <p>{tr('Create a Google web client with this redirect URI.')}</p>
-              <code>{window.location.origin}/api/auth/google/callback</code>
-              <p>{tr('Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env and restart the API.')}</p>
-              <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noreferrer">
-                {tr('Open Google Cloud')} ↗
-              </a>
-            </>
-          )}
-        </div>
-      )}
-    </>
   )
 }
 
@@ -215,8 +263,10 @@ function profileDate(value, language, withTime = false) {
 
 function AccountFacts({ user, language }) {
   const google = user.provider === 'google'
+  const passwordMethod = user.username && user.email ? 'Password'
+    : user.provider === 'email' ? 'Email and password' : 'Username and password'
   const facts = [
-    [google ? Google : KeyRound, 'Sign-in method', google ? 'Google' : tr(user.provider === 'email' ? 'Email and password' : 'Username and password')],
+    [google ? Google : KeyRound, 'Sign-in method', google ? 'Google' : tr(passwordMethod)],
     [CalendarDays, 'Account created', profileDate(user.createdAt, language)],
     [Clock3, 'Last sign-in', profileDate(user.lastLogin, language, true)],
   ]
@@ -334,6 +384,7 @@ function Profile({ user, submit, language, logout, error, choose }) {
           <>
             <div className="profileIdentity">
               <h2 dir="auto">{user.name}</h2>
+              {user.username && user.username !== user.name && <p dir="ltr">@{user.username}</p>}
               {user.email && <p dir="ltr">{user.email}</p>}
               {user.bio && <p className="profileBio" dir="auto">{user.bio}</p>}
               {saved && <p role="status"><CircleCheck size={16} aria-hidden="true" />{tr('Profile saved.')}</p>}
@@ -364,32 +415,18 @@ export default function Account({ account, error, logout, language, choose, subm
   const user = account?.user
   if (user) return <Profile {...{ user, submit, language, logout, error, choose }} />
   return (
-    <section className="authCard">
-      <img src="/phishingshield.svg" alt="" width="46" />
-      <h1>{tr('Sign in')}</h1>
-      {!account ? (
-        <p role="status">{tr('Loading…')}</p>
-      ) : account.offline ? (
-        <OfflineSignIn load={load} />
-      ) : (
+    <section className="authCard accessCard">
+      {!account || account.offline ? (
         <>
-          {(!account.emailAuth || account.configured) && <GoogleAccess {...{ account, load }} />}
-          {failed && (
-            <p role="alert">{tr(failures[failed] || 'Sign-in failed or was cancelled. Try again.')}</p>
-          )}
-          {(!account.emailAuth || account.configured) && <div className="divider">{tr('or')}</div>}
-          <LocalForm submit={submit} email={account.emailAuth} />
+          <h1>{tr('Sign in')}</h1>
+          {!account ? <p role="status">{tr('Loading…')}</p> : <OfflineSignIn load={load} />}
         </>
-      )}
-      <Link className="inline" to="/">
-        {tr('Continue as guest')} <ArrowRight size={16} />
-      </Link>
-      <div className="accountNote">
-        <LockKeyhole size={17} />
-        {tr('Sign in to save scans and Academy progress in this browser. Cloud accounts can also sync finished activities in Settings.')}
+      ) : <SignIn account={account} submit={submit} initialError={failed} />}
+      <Link className="inline" to="/">{tr('Continue as guest')} <ArrowRight size={16} /></Link>
+      <div className="profileFooter">
+        <a href="/privacy"><ShieldCheck size={16} aria-hidden="true" />{tr('Privacy Policy')}</a>
+        <Language {...{ language, choose }} />
       </div>
-      <a className="inline" href="/privacy">{tr('Privacy Policy')}</a>
-      <Language {...{ language, choose }} />
     </section>
   )
 }

@@ -800,8 +800,7 @@ dialog::backdrop {
 .authCard p {
   margin: 0;
 }
-.authCard p,
-.accountNote {
+.authCard p {
   font-size: 14px;
   color: var(--muted);
 }
@@ -900,15 +899,62 @@ main.inner:has(.authCard) {
   padding-block: 28px;
 }
 
-.accountNote {
-  display: flex;
-  gap: 10px;
-  text-align: left;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
+.authCard.accessCard {
+  --profile-pad: 0px;
+  width: min(100%, 448px);
+  padding: clamp(20px, 4vw, 32px) clamp(18px, 5vw, 34px) 6px;
+  gap: 12px;
 }
-.accountNote svg {
-  flex-shrink: 0;
+.accessHeading { display: grid; justify-items: center; gap: 6px; margin-bottom: 8px }
+.accessHeading h1 { font-size: clamp(24px, 5vw, 28px); line-height: 1.3; letter-spacing: -.035em; outline: none }
+.accessHeading p { text-wrap: balance }
+.accessHeading span, .accessHeading img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  margin-bottom: 5px;
+}
+.accessHeading span {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 15px;
+}
+.accessCard .google { display: flex; align-items: center; padding: 12px; border-radius: 10px }
+.accessCard .credentials { gap: 15px }
+.accessField:not([hidden]) { display: grid; gap: 6px; min-width: 0 }
+.accessField small { color: var(--muted); line-height: 1.45 }
+.accessField input[readonly] { color: var(--muted) }
+.accessCard .credentials input:not([type=checkbox]) { min-height: 46px; border-radius: 10px }
+.accessCard .credentials .primary { margin-top: 3px; min-height: 46px; border-radius: 10px; font-weight: 600 }
+.accessCard .secretField button:active { transform: translateY(-50%) }
+.passwordRow, .accessLinks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.passwordRow button { font-size: 13px; min-height: 32px; margin-block: -5px }
+.accessLinks { justify-content: center; column-gap: 22px }
+.accessLinks button + button { color: var(--soft) }
+.accessLinks button { min-height: 36px; font-weight: 600 }
+.accessCard .inline { color: var(--muted); margin-top: -8px; min-height: 34px }
+.accessCard .inline:hover { color: var(--accent) }
+.accessCard .profileFooter { width: 100%; padding-block: 6px }
+.accessCard .formNotice {
+  background: var(--tint);
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: var(--soft);
+}
+.accessCard [role=alert] { background: color-mix(in srgb, var(--bad) 7%, transparent); color: var(--bad) }
+@media (max-width: 480px) {
+  main.inner:has(.accessCard) { padding-block: 16px }
+  .authCard.accessCard { border-radius: 18px }
+  .accessHeading { margin-bottom: 4px }
+  .passwordRow button { min-height: 38px; margin-block: -7px }
 }
 :root:lang(ne) .site :is(h1, h2, h3, button, a) {
   letter-spacing: normal;

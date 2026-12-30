@@ -138,14 +138,19 @@ APP_ORIGIN=http://localhost:5174
 PHISHGUARD_ORIGIN=http://localhost:5174
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+RESEND_API_KEY=
+AUTH_EMAIL_FROM=
 GOOGLE_SAFE_BROWSING_API_KEY=
 URLHAUS_AUTH_KEY=
 VIRUSTOTAL_API_KEY=
 ```
 
 - Set `APP_ORIGIN` to the exact frontend origin without a trailing slash. `PHISHGUARD_ORIGIN` optionally overrides the live-check allowlist with comma-separated origins.
-- Local username and password accounts work without Google. Registration requires a 15–128 character passphrase. Local password recovery is unavailable.
-- For local Google sign-in, create a [Google web client](https://console.cloud.google.com/auth/clients) with origin `http://localhost:5174` and redirect URI `http://localhost:5174/api/auth/google/callback`. Set both Google credentials and restart. Google and local identities stay separate.
+- Create an account with a username (3–32 letters, numbers or underscores), email address and 15–128 character password. Gmail and other email providers work. Sign in with your username or email and the same password. Both identifiers are case-insensitive. Editing your display name keeps your username unchanged.
+- New sign-ups check email ownership across Google and password accounts. Gmail dots, plus tags and the googlemail.com domain count as the same inbox for duplicate checks. Use the exact registered address for sign-in and recovery. Existing duplicates keep separate profiles and activity. Older accounts without an email still sign in by username.
+- For local email confirmation and **Forgot password?**, configure a [Resend sending domain](https://resend.com/docs/dashboard/domains/introduction), set `RESEND_API_KEY` and `AUTH_EMAIL_FROM` to a server-side sending key and a verified sender address, then restart the API. Codes expire after 10 minutes or five failed attempts. A restart clears pending codes. A password reset ends local sessions for that account.
+- Without mail settings, local development accepts unverified emails. When Google is configured, **Forgot password? → Verify with Google** lets a Gmail or Google Workspace user prove ownership of a matching password account and set a new password within five minutes. This uses the existing callback and a single-use HttpOnly cookie. It never creates a profile or changes a Google password. Use only test accounts in this mode. Before enabling recovery on an existing database, verify that stored addresses belong to the account owners. Google-only users should continue with Google.
+- For local Google sign-in, create a [Google web client](https://console.cloud.google.com/auth/clients) with origin `http://localhost:5174` and redirect URI `http://localhost:5174/api/auth/google/callback`. Set both Google credentials and restart. Google sign-in cannot create another local profile for an email in use.
 - The Node API verifies Google ID tokens and uses PKCE for the authorization code exchange. SQLite stores profiles and salted scrypt password verifiers in `server/data/accounts.sqlite`. Sessions expire after eight hours or an API restart. Run `npm run accounts` only in a private terminal because it displays profiles.
 - DNS, RDAP, TLS, and static page checks work without reputation keys. Review the provider terms before enabling [Google Safe Browsing](https://developers.google.com/safe-browsing/reference/rest/v5/urls/search), [URLhaus](https://urlhaus.abuse.ch/api/), or [VirusTotal](https://docs.virustotal.com/reference/url-info). `VT_API_KEY` is a legacy alias for `VIRUSTOTAL_API_KEY`.
 
@@ -199,23 +204,25 @@ The default [Vercel configuration](vercel.json) routes authentication to [the Su
 
 1. Choose Node.js 24.x and the Vite preset. Set `APP_ORIGIN` to the exact public HTTPS frontend origin, including for the live inspection function.
 2. Create a [Supabase project](https://supabase.com/dashboard). Enable email sign-in and confirmation. Set the Site URL to your frontend origin and allow its exact `/api/auth/google/callback` URL. Both Google sign-in and email confirmation use this route. Open confirmation links in the browser that started registration.
-3. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) for public registration. The default mail service limits recipients to project team members.
+3. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) for public registration and recovery. The default mail service limits recipients to project team members. In [Auth email templates](https://supabase.com/docs/guides/auth/auth-email-templates), replace the **Reset password** link with a code, for example `<p>Your PhishingShield reset code is <strong>{{ .Token }}</strong>. If you did not request this, ignore this email.</p>` Keep the sign-up confirmation template separate. Choose a short OTP expiry and configure the project's Auth rate limits.
 4. For [Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), register the callback shown by Supabase, typically `https://<project-ref>.supabase.co/auth/v1/callback`, with Google. Put the Google credentials in the Supabase provider settings and enable the provider.
-5. Configure the following server variables in Vercel and redeploy. Replace the example origin with your own and omit trailing slashes.
+5. Before deploying, run the [username migration](server/account-usernames.sql) once in the Supabase SQL editor. Test on a staging project first. The migration reserves new usernames, checks for duplicate mailboxes across providers and restricts email lookup to the server. It preserves existing accounts. Test password reset with a disposable email account and confirm that a Google account cannot register a second profile. Existing email-only users continue signing in by email. Display names do not become usernames.
+6. Configure the following server variables in Vercel and redeploy. Replace the example origin with your own and omit trailing slashes.
 
 | Variable | Value |
 | --- | --- |
 | `APP_ORIGIN` | `https://getphishingshield.vercel.app` |
 | `SUPABASE_URL` | Project URL from Supabase Connect |
+| `SUPABASE_SECRET_KEY` | Server-only secret key from the same project's API Keys page. Required for registration, username sign-in and password resets. Never expose it through a `VITE_` variable. |
 | `SUPABASE_PUBLISHABLE_KEY` | Publishable key beginning with `sb_publishable_` |
 | `SUPABASE_GOOGLE_ENABLED` | `true` only when Google sign-in is configured |
 | `SUPABASE_ATOMIC_PROGRESS` | Set to `true` after applying the Academy migration below |
 
 **Concurrent sync on multiple devices.** Pause sync traffic, back up the database and run [the one-time migration](server/academy-progress.sql) as a project administrator in the Supabase SQL editor. It copies existing results to an account-scoped table. Enable `SUPABASE_ATOMIC_PROGRESS=true` on every instance, redeploy and retire old instances before resuming sync. Verify with two devices and a test account. The first successful sync or cloud removal clears that user's old metadata copy. Keep the flag enabled afterward, since older deployments cannot read the new table. Without the migration, metadata writes are serialized only within one running server process.
 
-Use the publishable key. Keep service-role keys and database passwords out of the app. Session tokens use secure HTTP-only cookies. Supabase manages session lifetimes. Profiles and optional Academy results use Auth metadata without public tables.
+The server uses the publishable key for Supabase Auth and reserves the secret key for username resolution. Store secrets only in the deployment's server environment. Secure HTTP-only cookies maintain sessions. Without the migration or server secret, new registrations and username sign-in are unavailable. Existing email and Google sign-in still work.
 
-In a private window, check that `/api/auth/session` returns HTTP 200, `emailAuth: true`, and a null user. Then test registration, confirmation, login, profile editing, refresh, logout, and any enabled providers. A guest response alone cannot verify credentials.
+In a private window, check that `/api/auth/session` returns HTTP 200, `emailAuth: true`, and a null user. Then register with a new username and email, confirm the email, and sign in once with each identifier. Check that both show the same profile and progress after a refresh. Verify logout and any enabled providers. A guest response alone cannot verify credentials.
 
 </details>
 

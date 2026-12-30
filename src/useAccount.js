@@ -96,9 +96,12 @@ export function useAccount() {
       })
       const data = await r.json()
       if (!r.ok) {
-        if (data.error === 'signedOut') set({ user: null, configured: account?.configured, emailAuth: account?.emailAuth })
+        if (data.error === 'signedOut') set({ user: null, configured: account?.configured, emailAuth: account?.emailAuth,
+          emailRegistration: account?.emailRegistration, googleRecovery: account?.googleRecovery,
+          emailRecovery: account?.emailRecovery })
         return data.error || 'unavailable'
       }
+      if (action === 'forgot' || action === 'reset') return null
       setRefreshFailed(false)
       set(data)
       if (action !== 'profile' && window.BroadcastChannel) {

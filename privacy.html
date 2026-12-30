@@ -46,7 +46,9 @@
 
         <h2 id="en-google" tabindex="-1">Google sign-in and account information</h2>
         <p>If you choose Google sign-in, Google shares your account identifier, email address and basic profile details, which may include your name and profile picture, with our authentication provider, Supabase. We use these details to identify your account, sign you in, display your profile and associate saved activity with your account on this browser. We do not request access to Gmail messages, contacts or Drive files.</p>
-        <p>Supabase stores account details, sign-in information and profile edits such as a display name or bio. If you use email and password instead, our server forwards your credentials to Supabase for authentication. Secure, HTTP-only cookies maintain your session. We do not sell Google user data or use it for advertising.</p>
+        <p>Supabase stores account details, sign-in information and profile edits such as a display name or bio. For password accounts we store your username and email. When you sign in by username, our server looks up the associated email and sends the email and password to Supabase for authentication. Secure, HTTP-only cookies maintain your session. We do not sell Google user data or use it for advertising.</p>
+
+        <p>We check for duplicate accounts across sign-in methods, treating dotted and plus-tagged Gmail addresses as the same inbox. For password recovery, our authentication and email providers process your email address and a one-time code. Self-hosted installations can use Resend for verification and recovery. Never share verification codes.</p>
 
         <h2 id="en-live" tabindex="-1">Optional live checks</h2>
         <p>Choosing “Include live checks” sends the URL to our server, which may visit the site and follow redirects. DNS and domain registration services may receive the hostname. When configured, Google Safe Browsing, URLhaus and VirusTotal may receive the URL or a derived identifier to check its reputation. Never submit password reset links, private documents or URLs containing access tokens.</p>
@@ -88,7 +90,9 @@
 
         <h2 id="ne-google" tabindex="-1">Google साइन इन र खाता विवरण</h2>
         <p>Google बाट साइन इन गर्दा Google ले खाताको पहिचान, इमेल ठेगाना र नाम तथा तस्बिर जस्ता आधारभूत प्रोफाइल विवरण हाम्रो प्रमाणीकरण सेवा Supabase लाई दिन्छ। यी विवरण खाता चिन्न, साइन इन गराउन, प्रोफाइल देखाउन र यस ब्राउजरको गतिविधि खातासँग जोड्न प्रयोग हुन्छन्। हामी Gmail का सन्देश, सम्पर्क सूची वा Drive का फाइलमा पहुँच माग्दैनौँ।</p>
-        <p>Supabase ले खाता, साइन इन र तपाईंले सम्पादन गरेको नाम वा परिचय राख्छ। इमेल र पासवर्ड रोज्दा हाम्रो सर्भरले ती विवरण प्रमाणीकरणका लागि Supabase मा पठाउँछ। सुरक्षित HTTP-only कुकीले सत्र कायम राख्छन्। हामी Google प्रयोगकर्ताको विवरण बेच्दैनौँ वा विज्ञापनका लागि प्रयोग गर्दैनौँ।</p>
+        <p>Supabase ले खाता, साइन इन र तपाईंले सम्पादन गरेको नाम वा परिचय राख्छ। पासवर्ड भएका खाताका लागि हामी तपाईंको प्रयोगकर्ता नाम र इमेल राख्छौँ। प्रयोगकर्ता नामबाट साइन इन गर्दा हाम्रो सर्भरले त्यससँग जोडिएको इमेल खोजेर इमेल र पासवर्ड प्रमाणीकरणका लागि Supabase मा पठाउँछ। सुरक्षित HTTP-only कुकीले सत्र कायम राख्छन्। हामी Google प्रयोगकर्ताको विवरण बेच्दैनौँ वा विज्ञापनका लागि प्रयोग गर्दैनौँ।</p>
+
+        <p>एउटै इमेलबाट धेरै खाता नबनोस् भनेर हामी साइन इनका सबै तरिकामा इमेल जाँच्छौँ। Gmail मा थोप्ला वा प्लस ट्यागले फरक पार्दैन। पासवर्ड परिवर्तन गर्न प्रमाणीकरण र इमेल सेवा प्रदायकले तपाईंको इमेल र एक पटक प्रयोग हुने कोड प्रयोग गर्छन्। आफ्नै सर्भरमा चलाउँदा इमेल पुष्टि र पासवर्ड परिवर्तनका लागि Resend प्रयोग गर्न सकिन्छ। कोड कसैलाई नदिनुहोस्।</p>
 
         <h2 id="ne-live" tabindex="-1">वैकल्पिक लाइभ जाँच</h2>
         <p>लाइभ जाँच रोज्दा यूआरएल हाम्रो सर्भरमा जान्छ। सर्भरले साइट खोल्न र रिडाइरेक्ट पछ्याउन सक्छ। DNS र डोमेन दर्ता सेवाले होस्टनाम पाउन सक्छन्। जडान गरिएका Google Safe Browsing, URLhaus र VirusTotal ले जोखिम जाँच्न यूआरएल वा त्यसबाट बनेको पहिचान पाउन सक्छन्। पासवर्ड फेर्ने लिङ्क, निजी कागजात वा पहुँच टोकन भएका लिङ्क नपठाउनुहोस्।</p>

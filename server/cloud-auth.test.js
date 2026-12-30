@@ -6,7 +6,8 @@ test('cloud auth keeps credentials server-side and verifies cookie sessions', as
   const origin = 'https://test.example'
   const url = 'https://test.supabase.co'
   const key = 'sb_publishable_' + 'example'
-  const env = { APP_ORIGIN: origin, SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key, SUPABASE_GOOGLE_ENABLED: 'true' }
+  const secret = 'sb_secret_' + 'example'
+  const env = { SUPABASE_SECRET_KEY: secret, APP_ORIGIN: origin, SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key, SUPABASE_GOOGLE_ENABLED: 'true' }
   const before = { ...process.env }
   Object.assign(process.env, env)
   t.after(() => {
@@ -36,16 +37,48 @@ test('cloud auth keeps credentials server-side and verifies cookie sessions', as
       else jar.delete(name)
     }
     assert.ok(!JSON.stringify(res.body).includes(key))
+    assert.ok(!JSON.stringify(res.body).includes(secret))
     assert.ok(!JSON.stringify(res.body).includes('access_token'))
     return { ...res, headers }
   }
   const user = { id: 'example', email: 'demo@example.org', user_metadata: {}, app_metadata: {provider:'email'} }
   const calls = []
+  let reserved = false
   t.mock.method(globalThis, 'fetch', async (input, init) => {
     const target = new URL(input)
     calls.push(target.pathname)
     if (target.pathname.endsWith('/logout')) return new Response(null,{status:204})
-    if (target.pathname.endsWith('/signup')) return Response.json(user)
+    if (target.pathname.endsWith('/account_email_status')) {
+      assert.equal(init.headers.apikey, secret)
+      const { address } = JSON.parse(init.body)
+      return Response.json(address === 'google@gmail.com' ? 'taken' :
+        address === user.email && reserved ? 'password' : 'available')
+    }
+    if (target.pathname.endsWith('/resolve_login_username')) {
+      assert.equal(init.headers.apikey, secret)
+      assert.equal(init.headers.cookie, undefined)
+      const { login_name } = JSON.parse(init.body)
+      return Response.json(reserved && login_name === 'learner' ? user.email : null)
+    }
+    if (target.pathname.endsWith('/signup')) {
+      const body = JSON.parse(init.body)
+      assert.equal(body.data.login_username, 'Learner')
+      reserved = true
+      user.user_metadata.login_username = body.data.login_username
+      return Response.json(user)
+    }
+    if (target.pathname.endsWith('/token') && target.searchParams.get('grant_type') === 'password') {
+      assert.equal(JSON.parse(init.body).email, user.email)
+    }
+    if (target.pathname.endsWith('/recover')) {
+      assert.equal(JSON.parse(init.body).email, user.email)
+      return Response.json({})
+    }
+    if (target.pathname.endsWith('/verify')) {
+      const body = JSON.parse(init.body)
+      assert.equal(body.type, 'recovery')
+      if (body.token !== '12345678') return Response.json({ message: 'expired' }, { status: 403 })
+    }
     if (target.pathname.endsWith('/user')) {
       if (init.method === 'PUT') user.user_metadata = JSON.parse(init.body).data
       return Response.json(user)
@@ -56,8 +89,23 @@ test('cloud auth keeps credentials server-side and verifies cookie sessions', as
   const login = { username:user.email, password:'example passphrase' }
   assert.equal((await request('login', login, 'https://other.example')).status,403)
   assert.equal(calls.length,0)
-  assert.equal((await request('register',login)).body.error,'confirmEmail')
+  const registration = { username: 'Learner', password: login.password, email: user.email }
+  assert.equal((await request('register', login)).status, 400)
+  assert.equal((await request('register', registration)).body.error, 'confirmEmail')
+  assert.equal((await request('register', { ...registration, username: 'LEARNER' })).status, 409)
+  assert.deepEqual((await request('login', { ...login, username: 'unknown' })).body, { error: 'credentials' })
+  assert.equal((await request('register', { ...registration, username: 'Another', email: 'GOOGLE@gmail.com' })).status, 409)
+  assert.equal((await request('register', { ...registration, username: 'Another' })).status, 409)
+  assert.equal(calls.filter(path => path.endsWith('/signup')).length, 1)
+  const alias = await request('login', { ...login, username: 'LeArNeR' })
+  assert.equal(alias.status, 200)
+  assert.equal(alias.body.user.username, 'Learner')
+  await request('logout', {})
+  delete process.env.SUPABASE_SECRET_KEY
+  assert.equal((await request('login', { ...login, username: 'Learner' })).status, 503)
   const result = await request('login',login)
+  process.env.SUPABASE_SECRET_KEY = secret
+  assert.equal(alias.body.storageId, result.body.storageId)
   assert.equal(result.status,200)
   assert.ok(jar.size)
   const session = await request('session')
@@ -75,6 +123,19 @@ test('cloud auth keeps credentials server-side and verifies cookie sessions', as
   assert.deepEqual((await request('progress',{...sync,clear:true,rows:[]})).body.rows,[])
   assert.equal((await request('logout',{})).status,200)
   assert.equal((await request('session')).body.user,null)
+  const forgot = { email: user.email }
+  const unknown = await request('forgot', { email: 'missing@example.org' })
+  const oauthOnly = await request('forgot', { email: 'google@gmail.com' })
+  const known = await request('forgot', forgot)
+  assert.deepEqual(known.body, { sent: true })
+  assert.deepEqual(known.body, unknown.body)
+  assert.deepEqual(known.body, oauthOnly.body)
+  assert.equal(calls.filter(path => path.endsWith('/recover')).length, 1)
+  const reset = { ...forgot, code: '12345678', password: 'new example password' }
+  assert.equal((await request('reset', reset, 'https://other.example')).status, 403)
+  assert.equal((await request('reset', { ...reset, code: '00000000' })).body.error, 'invalidCode')
+  assert.deepEqual((await request('reset', reset)).body, { reset: true })
+  assert.equal(jar.size, 0)
   const google = new URL((await request('google')).headers.Location)
   assert.equal(google.searchParams.get('redirect_to'),origin+'/api/auth/google/callback')
   assert.ok(google.searchParams.has('code_challenge'))

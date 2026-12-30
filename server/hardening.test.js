@@ -14,10 +14,10 @@ async function bind(t,server){
  return 'http://127.0.0.1:'+server.address().port
 }
 test('Profiles are scoped to the current session even with conflicting identifiers and markup',async t=>{
- const base=await bind(t,createApi(undefined,createAuth({origin,database:':memory:'})))
+ const base=await bind(t,createApi(undefined,createAuth({origin,database:':memory:',sendCode:null})))
  const call=(path,body,cookie='',headers={})=>fetch(base+'/api/auth/'+path,{method:body?'POST':'GET',headers:{origin,'content-type':'application/json',cookie,...headers},body:JSON.stringify(body)})
  const register=async username=>{
- const r=await call('register',{username,password:'a fictional local passphrase'})
+ const r=await call('register',{username,email:username+'@example.org',password:'a fictional local passphrase'})
  assert.equal(r.status,200)
  return r.headers.get('set-cookie').split(';')[0]
  }

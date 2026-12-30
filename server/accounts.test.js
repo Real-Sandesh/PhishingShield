@@ -19,6 +19,7 @@ test('accounts survive restart, sessions expire, passwords stay out of profiles'
       undefined,
       createAuth({
         database,
+        sendCode: null,
         origin,
         clientId: '',
         clientSecret: '',
@@ -31,6 +32,7 @@ test('accounts survive restart, sessions expire, passwords stay out of profiles'
     if (api.listening) await new Promise((resolve) => api.close(resolve))
     rmSync(dir, { recursive: true, force: true })
   })
+  const email = 'tester+learning@gmail.com'
   const username = 'Test_Account'
   const password = 'sample test only password'
   const call = (path, body, cookie = '', source = origin) =>
@@ -43,11 +45,17 @@ test('accounts survive restart, sessions expire, passwords stay out of profiles'
   assert.equal((await call('google')).status, 503)
   assert.equal((await call('register', { username, password }, '', 'https://other.example')).status, 403)
   assert.equal((await call('register', { username, password: 'short' })).status, 400)
-  const created = await call('register', { username, password })
+  for (const invalid of [undefined, '', 'no-at-sign', 'test@localhost', 'demo@test..org', 'x@@test.org']) {
+    assert.equal((await call('register', { username, email: invalid, password })).status, 400)
+  }
+  assert.equal((await call('register', { email, password })).status, 400)
+  const created = await call('register', { username, email: email.toUpperCase(), password })
   assert.equal(created.status, 200)
   const session = created.headers.get('set-cookie').split(';')[0]
   const profile = await created.json()
   assert.equal(profile.user.name, username)
+  assert.equal(profile.user.email, email)
+  assert.equal(profile.user.username, username)
   assert.equal(profile.user.loginCount, 1)
   assert.deepEqual(Object.keys(profile.user).sort(), [
     'bio',
@@ -57,15 +65,17 @@ test('accounts survive restart, sessions expire, passwords stay out of profiles'
     'loginCount',
     'name',
     'provider',
+    'username',
   ])
-  assert.equal((await call('register', { username: username.toLowerCase(), password })).status, 409)
+  assert.equal((await call('register', { username: username.toLowerCase(), email: 'other@example.org', password })).status, 409)
+  assert.equal((await call('register', { username: 'another_user', email, password })).status, 409)
   assert.equal((await call('profile', { displayName: 'test', bio: '' })).status, 401)
   const updated = await call(
     'profile',
     { displayName: 'Custom name', bio: 'About me', email: 'changed@example.org' },
     session,
   )
-  assert.equal((await updated.json()).user.email, null)
+  assert.equal((await updated.json()).user.email, email)
   await new Promise((resolve) => api.close(resolve))
   const db = new DatabaseSync(database, { readOnly: true })
   const row = db.prepare('SELECT password_hash,salt FROM accounts').get()
@@ -97,4 +107,23 @@ test('accounts survive restart, sessions expire, passwords stay out of profiles'
   assert.notEqual(newSession, session)
   assert.equal((await call('logout', {}, newSession)).status, 200)
   assert.equal((await (await call('session', undefined, newSession)).json()).user, null)
+  const byEmail = await call('login', { username: email.toUpperCase(), password })
+  const account = await byEmail.json()
+  assert.equal(account.storageId, profile.storageId)
+  assert.equal(account.user.name, 'Custom name')
+  assert.equal(account.user.loginCount, 3)
+  const emailSession = byEmail.headers.get('set-cookie').split(';')[0]
+  assert.equal((await (await call('session', undefined, emailSession)).json()).storageId, profile.storageId)
+  assert.equal((await call('login', { username: email, password: password + '!' })).status, 401)
+  assert.equal((await call('login', { username: google.email, password })).status, 401)
+
+  // Recreate the email-less record shape used by earlier releases.
+  await new Promise(resolve => api.close(resolve))
+  const legacy = new DatabaseSync(database)
+  legacy.prepare("UPDATE accounts SET email=NULL WHERE provider='local'").run()
+  legacy.close()
+  await start()
+  const old = await call('login', { username, password })
+  assert.equal((await old.json()).storageId, profile.storageId)
+  assert.equal((await call('login', { username: email, password })).status, 401)
 })

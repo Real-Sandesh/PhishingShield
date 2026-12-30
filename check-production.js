@@ -49,7 +49,7 @@ try {
   const environment = process.env.NODE_ENV
   try {
     process.env.NODE_ENV = 'test'
-    auth = createAuth({ database: ':memory:', clientId: '', clientSecret: '', origin: baseURL })
+    auth = createAuth({ database: ':memory:', sendCode: null, clientId: '', clientSecret: '', origin: baseURL })
   } finally {
     if (environment === undefined) delete process.env.NODE_ENV
     else process.env.NODE_ENV = environment
@@ -58,6 +58,7 @@ try {
   await button('Try again').click()
   await button('New here? Create an account').click()
   await page.locator('#username').fill('Preview_Learner')
+  await page.locator('#email').fill('preview@example.org')
   await page.locator('#password').fill('temporary test account only')
   await page.locator('.credentials button[type=submit]').click()
   await page.locator('.accountFacts').waitFor()
