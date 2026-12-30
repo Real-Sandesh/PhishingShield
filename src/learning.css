@@ -12,14 +12,91 @@
 }
 .scale li { border-top: 4px solid var(--line); padding: 6px 2px }
 .scale [aria-current] { border-color: currentColor; color: var(--ink); font-weight: 600 }
-.guidance { margin: 20px 0 }
-.guidance > *, .trail, .insights > * { border-bottom: 1px solid var(--line); padding: 16px 0 }
-.guidance summary, .trail summary { cursor: pointer; color: var(--accent); font-weight: 600 }
-.guidance ul { padding-inline-start: 20px; margin-block: 12px }
-.guidance li + li { margin-top: 10px }
-.guidance bdi { display: block; margin: 10px 0; font-family: var(--mono); overflow-wrap: anywhere }
-.guidance strong { color: var(--accent); background: var(--panel); padding-block: 4px }
-.markedMessage { white-space: pre-wrap; max-height: 18rem; overflow: auto; margin-top: 12px; padding: 16px; background: var(--panel) }
+.trail, .insights > * { border-bottom: 1px solid var(--line); padding: 16px 0 }
+.trail summary { cursor: pointer; color: var(--accent); font-weight: 600 }
+
+.guidance {
+  --guide-pad: clamp(16px, 3vw, 22px);
+  margin: 20px 0;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+.addressGuide {
+  padding: var(--guide-pad);
+  background: var(--surface);
+  border-radius: 14px 14px 0 0;
+}
+.addressGuide h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.addressGuide h3 svg, .addressLine strong { color: var(--accent) }
+.addressLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 12px 0 6px;
+}
+.addressLine bdi {
+  min-width: 0;
+  max-width: 100%;
+  font-size: clamp(17px, 2.5vw, 20px);
+  line-height: 1.45;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.addressLine span {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 9%, var(--panel));
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+.addressGuide p, .guidance ul, .guidance a { font-size: 14px; line-height: 1.6 }
+.report .guidance details {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.report .guidance > * + details { border-top: 1px solid var(--line) }
+.report .guidance summary {
+  gap: 10px;
+  padding: 12px var(--guide-pad);
+  min-height: 54px;
+  font-weight: 600;
+  border-radius: 12px;
+}
+.report .guidance summary:hover { background: var(--tint) }
+.guidance ul {
+  margin: 0 var(--guide-pad) 14px;
+  padding-inline-start: 20px;
+  color: var(--soft);
+}
+.guidance li::marker { color: var(--accent) }
+.guidance li + li { margin-top: 8px }
+.guidance a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 var(--guide-pad) 16px;
+  font-weight: 600;
+}
+.markedMessage {
+  white-space: pre-wrap;
+  max-height: 18rem;
+  overflow: auto;
+  margin: 0 var(--guide-pad) 16px;
+  padding: 12px;
+  background: var(--field);
+  border-radius: 8px;
+}
 .markedMessage mark { background: #ffda88; color: #432700 }
 .trail summary span { display: inline-block; font-size: 13px; font-weight: 400; color: var(--muted); margin-inline-start: 8px }
 .trail ol { list-style: none; padding: 0; margin: 18px 0 0 }
@@ -55,7 +132,6 @@
   .inner .curriculum p, .reader .prose p { line-height: 1.7 }
   .insightGrid { grid-template-columns: minmax(0,1fr); gap: 24px }
   .trail summary span { display: block; margin: 4px 0 0 18px }
-  .guidance details { padding-block: 18px }
   .report-actions button:last-child:nth-child(odd) { grid-column: 1/-1 }
 }
 

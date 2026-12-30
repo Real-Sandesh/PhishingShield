@@ -1,3 +1,4 @@
+import { ArrowUpRight, ChevronDown, Globe2, Highlighter, LifeBuoy } from 'lucide-react'
 import { tr } from '../../i18n'
 
 const phrases = {
@@ -31,29 +32,55 @@ function Message({ text, findings }) {
   }
   if (!end) return null
   return <details>
-    <summary>{tr('Highlighted warning signs')}</summary>
+    <summary>
+      <Highlighter size={18} aria-hidden="true" />
+      {tr('Highlighted warning signs')}
+      <ChevronDown size={18} aria-hidden="true" />
+    </summary>
     <p className="markedMessage" dir="auto">{parts}{text.slice(end)}</p>
   </details>
+}
+
+function AddressGuide({ parsed, findings }) {
+  const short = findings.find(finding => finding.id === 'short')
+  const hint = short?.detail || (parsed.subdomain
+    ? 'The prefix is a subdomain. Check the bold domain independently.'
+    : 'Check the host against an address you already trust.')
+
+  return (
+    <div className="addressGuide">
+      <h3><Globe2 size={18} aria-hidden="true" />{tr('Read the address')}</h3>
+      <div className="addressLine">
+        <bdi dir="ltr">
+          {parsed.subdomain && parsed.subdomain + '.'}<strong>{parsed.domain || parsed.host}</strong>
+        </bdi>
+        {short && <span>{tr('URL shortener')}</span>}
+      </div>
+      <p>{tr(hint)}</p>
+    </div>
+  )
 }
 
 export default function Guidance({ result }) {
   const { parsed, message, findings } = result
   return <section className="guidance">
-    {parsed && <div>
-      <h3>{tr('Read the address')}</h3>
-      <bdi dir="ltr">{parsed.subdomain && <>{parsed.subdomain}.</>}<strong>{parsed.domain || parsed.host}</strong></bdi>
-      <p>{tr(parsed.subdomain ? 'The prefix is a subdomain. Check the bold domain independently.' : 'Check the host against an address you already trust.')}</p>
-    </div>}
+    {parsed && <AddressGuide parsed={parsed} findings={findings} />}
     {message && <Message text={message} findings={findings} />}
     <details>
-      <summary>{tr('I already clicked a link')}</summary>
+      <summary>
+        <LifeBuoy size={18} aria-hidden="true" />
+        {tr('I already clicked a link')}
+        <ChevronDown size={18} aria-hidden="true" />
+      </summary>
       <ul>
         <li>{tr('Close the page. Use the official app or a known address to check your account.')}</li>
         <li>{tr('Shared a password? Change it from a trusted device wherever you reused it and enable two-step verification.')}</li>
         <li>{tr('Shared a code or sent money? Contact your bank or wallet provider immediately using a verified number.')}</li>
         <li>{tr('Downloaded a file? Do not open it. Update your security software and run a scan.')}</li>
       </ul>
-      <a href="https://cyberbureau.nepalpolice.gov.np/report-cyber-crime/" rel="noreferrer" target="_blank">{tr('Report to Nepal Police Cyber Bureau')} ↗</a>
+      <a href="https://cyberbureau.nepalpolice.gov.np/report-cyber-crime/" rel="noreferrer" target="_blank">
+        {tr('Report to Nepal Police Cyber Bureau')} <ArrowUpRight size={16} aria-hidden="true" />
+      </a>
     </details>
   </section>
 }
