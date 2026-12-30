@@ -8,6 +8,11 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
+  CircleUserRound,
+  FlaskConical,
+  ShieldAlert,
+  Clock3,
+  MessagesSquare,
   RotateCcw,
   SearchX,
   Award,
@@ -209,6 +214,84 @@ function SignInNotice() {
     </section>
   )
 }
+function AcademyArt() {
+  return (
+    <svg className="academyArt" viewBox="0 0 144 96" width="144" height="96" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="academyCrest" x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="var(--crest-start)" />
+          <stop offset="1" stopColor="var(--crest-end)" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="72" cy="84" rx="58" ry="6" fill="currentColor" opacity=".13" />
+      <circle cx="72" cy="46" r="42" fill="currentColor" opacity=".09" />
+      <g stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M13 43q32-6 59 10 27-16 59-10v37q-30-3-59 7-29-10-59-7Z" fill="var(--book-cover)" />
+        <path d="M17 39q30-4 55 12 25-16 55-12v36q-29-1-55 9-26-10-55-9Z" fill="var(--book-edge)" />
+        <path d="M22 32q27 0 50 17 23-17 50-17v38q-27 0-50 13-23-13-50-13Z" fill="var(--book-page)" />
+        <path d="M72 57v24m-41-36q12 1 23 7m-23 1q12 1 23 7m-23 1 13 3m69-19q-12 1-23 7m23 1q-12 1-23 7m23 1-13 3" opacity=".68" />
+        <path d="M103 70l11-2v14l-5-3-6 5Z" stroke="none" fill="var(--bookmark)" />
+        <path d="M72 6q11 7 23 9v13q0 19-23 30-23-11-23-30V15q12-2 23-9Z" fill="url(#academyCrest)" stroke="var(--book-page)" strokeWidth="3" />
+        <path d="M72 10v43Q53 43 53 28V18q10-2 19-8Z" stroke="none" fill="white" opacity=".13" />
+        <path d="m62 30 7 7 13-14" stroke="#fff" strokeWidth="4" />
+        <path d="M21 12v12m-6-6h12m94-8v8m-4-4h8m11 40v8m-4-4h8" />
+      </g>
+      <circle cx="107" cy="23" r="3" fill="var(--bookmark)" />
+      <circle cx="35" cy="9" r="2" fill="currentColor" />
+    </svg>
+  )
+}
+
+const categoryIcons = { lessons: BookOpen, quizzes: GraduationCap, scenarios: MessagesSquare }
+
+function LearningOverview({ target, done, counts, percent }) {
+  const lesson = target?.kind === 'quizzes' ? findItem('lessons', target.lessonId) : target
+  return (
+    <div className="learningOverview">
+      <section className="courseSummary">
+        <div className="row">
+          <h2>{tr('Academy progress')}</h2>
+          <strong>{percent}%</strong>
+        </div>
+        <progress max={total} value={done} aria-label={tr('Academy progress')} />
+        <p>
+          <b>{done} {tr('of')} {total} {tr('complete')}</b>
+          {done !== total && <> · {tr('Answer every quiz question and solve each scenario.')}</>}
+        </p>
+        {Object.entries(counts).map(([kind, n]) => {
+          const Icon = categoryIcons[kind]
+          return (
+            <Link className="row category" to={'/academy/' + kind} key={kind}>
+              <Icon size={17} aria-hidden="true" />
+              {tr(kind)}
+              <span>{n} / {tr(catalog[kind].length)}</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          )
+        })}
+      </section>
+      <section className="spotlight">
+        <div className="nextHeading">
+          <p>{tr(target ? 'Recommended next' : 'Training complete')}</p>
+          <AcademyArt />
+        </div>
+        <h2>{tr(target?.title || 'All activities complete')}</h2>
+        {target && (
+          <p className="lessonMeta">
+            {tr(names[target.kind])}
+            {lesson?.level && <> · {tr(lesson.level)}</>}
+            {lesson?.duration && <span><Clock3 size={14} aria-hidden="true" />{tr(lesson.duration)}</span>}
+          </p>
+        )}
+        <Link className="primary" to={target ? '/academy/' + target.kind + '/' + target.id : '/practice'}>
+          {tr(target ? 'Continue learning' : 'Visit practice lab')}
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </section>
+    </div>
+  )
+}
+
 export function Dashboard({ owner, rows, user, labStats }) {
   const scans = readHistory(owner)
   const { target, done, counts, accuracy, percent } = summarize(rows)
@@ -222,85 +305,63 @@ export function Dashboard({ owner, rows, user, labStats }) {
   ]
   return (
     <>
-      <h1>{tr('Dashboard')}</h1>
-      {user && (
-        <p>
-          {tr('Signed in as')} {user.name}
-        </p>
-      )}
+      <div className="dashboardHeading">
+        <h1>{tr('Dashboard')}</h1>
+        {user && (
+          <p><CircleUserRound size={18} aria-hidden="true" />
+            <span>{tr('Signed in as')} <bdi>{user.name}</bdi></span>
+          </p>
+        )}
+      </div>
       {owner ? <p>{tr('Local scan totals and Academy progress are kept separately from history.')}</p> : <SignInNotice />}
-      <div className="stats">
+      <div className="stats dashboardMetrics">
         {[
-          ['Local scans', totals.count],
-          ['High risk', totals.high],
-          ['Lessons', counts.lessons + ' / ' + catalog.lessons.length],
-          ['Quiz accuracy', accuracy === null ? '—' : accuracy + '%'],
-        ].map(([label, value]) => (
-          <div key={label} className="panel">
+          ['Local scans', totals.count, ScanLine, 'scans'],
+          ['High risk', totals.high, ShieldAlert, 'risks'],
+          ['Lessons', counts.lessons, BookOpen, 'courses'],
+          ['Quiz accuracy', accuracy === null ? '—' : accuracy + '%', Target, 'accuracy'],
+        ].map(([label, value, Icon, style]) => (
+          <div key={label} className={'metric ' + style}>
             <p>{tr(label)}</p>
-            <strong>{value}</strong>
+            <Icon size={40} aria-hidden="true" />
+            <strong>
+              {value}{style === 'courses' && <small> / {catalog.lessons.length}</small>}
+              {style === 'accuracy' && accuracy === null && <span className="sr-only">{tr('Finish a quiz to see your scores.')}</span>}
+            </strong>
           </div>
         ))}
       </div>
-      <div className="split">
-        <section className="panel">
-          <div className="row">
-            <h2>{tr('Academy progress')}</h2>
-            <strong>{percent}%</strong>
-          </div>
-          <progress max={total} value={done} aria-label={tr('Academy progress')} />
-          <p>
-            {done} {tr('of')} {total} {tr('complete. Answer every quiz question to finish. Scenarios require a correct answer.')}
-          </p>
-          {Object.entries(counts).map(([kind, n]) => (
-            <Link className="row category" to={'/academy/' + kind} key={kind}>
-              {tr(kind)}
-              <span>
-                {n} / {tr(catalog[kind].length)} <ArrowRight size={16} />
-              </span>
-            </Link>
-          ))}
-        </section>
-        <section className="panel spotlight">
-          <GraduationCap size={32} />
-          <p>{tr(target ? 'Recommended next' : 'Training complete')}</p>
-          <h2>{tr(target?.title || 'All activities complete')}</h2>
-          <Link
-            className="primary"
-            to={target ? '/academy/' + target.kind + '/' + target.id : '/practice'}
-          >
-            {tr(target ? 'Continue learning' : 'Visit practice lab')}
-            <ArrowRight size={16} />
-          </Link>
-        </section>
-      </div>
+      <LearningOverview {...{target, done, counts, percent}} />
       {owner && <Insights warnings={warningCounts(totals)} {...{ rows, user, done }} />}
-      <Link className="row labShortcut" to="/simulation">
-        <span>{tr('Simulation lab')}</span>
-        <span className="inline">
-          {labStats.attempts
-            ? labStats.correct + ' / ' + labStats.attempts + ' ' + tr('correct this session')
-            : tr('Start a simulation')}
-          <ArrowRight size={16} />
-        </span>
-      </Link>
-      <details className="achievements">
-        <summary>
-          {tr('Achievements')}
-          <span>
-            {badges.filter((b) => b[3]).length} {tr('of')} {badges.length} {tr('earned')}
+      <div className="dashboardTools">
+        <Link className="row labShortcut" to="/simulation">
+          <span className="inline"><FlaskConical size={18} aria-hidden="true" />{tr('Simulation lab')}</span>
+          <span className="inline">
+            {labStats.attempts
+              ? labStats.correct + ' / ' + labStats.attempts + ' ' + tr('correct this session')
+              : tr('Start a simulation')}
+            <ArrowRight size={16} />
           </span>
-        </summary>
-        <div className="stats">
-          {badges.map(([Icon, name, detail, earned]) => (
-            <div key={name} className={'panel award ' + (earned ? 'earned' : '')}>
-              <Icon />
-              <strong>{tr(name)}</strong>
-              <p>{tr(earned ? 'Earned' : detail)}</p>
-            </div>
-          ))}
-        </div>
-      </details>
+        </Link>
+        <details className="achievements">
+          <summary>
+            <Trophy size={18} aria-hidden="true" />
+            {tr('Achievements')}
+            <span>
+              {badges.filter((b) => b[3]).length} {tr('of')} {badges.length} {tr('earned')}
+            </span>
+          </summary>
+          <div className="stats">
+            {badges.map(([Icon, name, detail, earned]) => (
+              <div key={name} className={'panel award ' + (earned ? 'earned' : '')}>
+                <Icon />
+                <strong>{tr(name)}</strong>
+                <p>{tr(earned ? 'Earned' : detail)}</p>
+              </div>
+            ))}
+          </div>
+        </details>
+      </div>
       <div className="spread">
         <h2>{tr('Recent activity')}</h2>
         <Link to="/history">{tr('Manage history →')}</Link>

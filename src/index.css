@@ -154,6 +154,15 @@ svg {
   vertical-align: middle;
   stroke-width: 1.75;
 }
+/* Keep compact interface icons legible when their 24-unit viewBox is reduced. */
+.lucide {
+  stroke-width: 2;
+  shape-rendering: geometricPrecision;
+}
+.lucide:is([width="14"], [width="15"], [width="16"], [width="17"], [width="18"], [width="19"], [width="20"]) > * {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.75;
+}
 button,
 input,
 select,
@@ -659,7 +668,8 @@ dialog::backdrop {
     gap: 5px;
   }
   .brand img {
-    width: 25px;
+    width: 24px;
+    height: 26px;
   }
   .controls {
     gap: 0;
@@ -796,7 +806,8 @@ dialog::backdrop {
   color: var(--muted);
 }
 .authCard img {
-  filter: drop-shadow(0 7px 14px var(--brand-shadow));
+  width: 48px;
+  height: 52px;
 }
 .google {
   width: 100%;

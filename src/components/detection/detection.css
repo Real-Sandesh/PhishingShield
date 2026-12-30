@@ -8,7 +8,6 @@
   width: auto;
   height: 78px;
   margin: 0 auto 20px;
-  filter: drop-shadow(0 7px 9px var(--brand-shadow));
 }
 .prompt {
   text-align: center;
@@ -751,7 +750,7 @@ dd {
     text-align: center;
   }
   .scanMark {
-    height: 56px;
+    height: 52px;
     margin-bottom: 12px;
   }
   .scanner,
@@ -862,7 +861,7 @@ dd {
     padding-top: 44px;
   }
   .scanMark {
-    height: 66px;
+    height: 65px;
     margin-bottom: 12px;
   }
 }

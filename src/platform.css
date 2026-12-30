@@ -340,13 +340,209 @@ progress::-moz-progress-bar {
   justify-content: flex-end;
   font-size: 13px;
 }
-.stats,
-.split {
+.dashboardHeading,
+.dashboardHeading p,
+.nextHeading,
+.lessonMeta,
+.lessonMeta span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dashboardHeading {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.dashboardHeading p {
+  margin: 0;
+  font-size: 14px;
+}
+.dashboardHeading bdi {
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+.dashboardHeading + .panel {
+  margin: 14px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 28px 0 36px;
-  padding: 20px 0;
-  border-block: 1px solid var(--line);
+}
+.dashboardMetrics {
+  margin: 24px 0 16px;
+  gap: 14px;
+}
+.metric, .learningOverview, .dashboardTools, .insights > * {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  box-shadow: inset 0 1px var(--rim);
+}
+.metric {
+  --tone: var(--accent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 18px 20px;
+}
+.metric.risks { --tone: var(--bad) }
+.metric.courses { --tone: light-dark(#6944ba, #c1a7ff) }
+.metric.accuracy { --tone: var(--good) }
+.metric svg {
+  grid-area: 1 / 2 / 3 / 3;
+  padding: 8px;
+  border-radius: 11px;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 10%, var(--panel));
+}
+.metric strong {
+  font-size: 28px;
+  line-height: 1.25;
+  letter-spacing: -.035em;
+}
+.metric small {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.metric strong, .courseSummary, .scanSigns strong {
+  font-variant-numeric: tabular-nums;
+}
+.stats p, .learningOverview p, .spread p, .options p {
+  font-size: 14px;
+}
+.learningOverview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 44px);
+  padding: 20px 20px 20px 26px;
+}
+.courseSummary {
+  padding: 5px 0 0;
+}
+.courseSummary strong {
+  color: var(--accent);
+}
+.courseSummary progress {
+  margin: 14px 0 9px;
+  height: 8px;
+}
+.courseSummary p {
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.courseSummary p b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.courseSummary .category {
+  min-height: 44px;
+  gap: 10px;
+  color: var(--soft);
+}
+.category + .category {
+  border-top: 1px solid var(--line);
+}
+.category span {
+  margin-left: auto;
+}
+.category svg, .category:hover {
+  color: var(--accent);
+}
+.spotlight {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 16px 24px 24px;
+  border-radius: 11px;
+  background: linear-gradient(120deg, var(--tint), color-mix(in srgb, var(--accent) 12%, var(--panel)));
+}
+.nextHeading {
+  justify-content: space-between;
+  width: 100%;
+}
+.nextHeading p {
+  font-weight: 600;
+  color: var(--accent);
+}
+.academyArt {
+  --book-cover: #3764ce;
+  --book-page: #fff;
+  --book-edge: #b9d4ff;
+  --bookmark: #008779;
+  --crest-start: #008cb6;
+  --crest-end: #243fd2;
+  color: #214fb3;
+  width: 144px;
+  height: auto;
+  max-width: 44%;
+}
+.dark .academyArt {
+  --book-cover: #3769b4;
+  --book-page: #182c49;
+  --book-edge: #4175b8;
+  --bookmark: #61ecd5;
+  --crest-start: #0284ae;
+  --crest-end: #3552ef;
+  color: #a3d3ff;
+}
+.academyArt, .activityIllustration {
+  shape-rendering: geometricPrecision;
+}
+.academyArt g > path, .activityIllustration g > * {
+  vector-effect: non-scaling-stroke;
+}
+.dark .spotlight {
+  background: linear-gradient(120deg, #202e43, #273853);
+}
+.dark .spotlight .primary {
+  background: #a9d7ff;
+  color: #0e2742;
+}
+.dark .spotlight .primary:hover { background: #cde8ff }
+.spotlight .primary svg { stroke-width: 2.25 }
+.spotlight h2 {
+  font-size: clamp(20px, 2vw, 23px);
+  margin: 8px 0 6px;
+}
+.lessonMeta {
+  flex-wrap: wrap;
+  gap: 5px 14px;
+}
+.lessonMeta span { gap: 5px }
+.spotlight .primary {
+  margin-top: 22px;
+  min-height: 44px;
+}
+.dashboardTools {
+  margin-top: 16px;
+  padding: 0 22px;
+}
+.labShortcut, .achievements summary {
+  min-height: 56px;
+  font-size: 15px;
+  padding: 14px 0;
+  gap: 8px;
+}
+.labShortcut > span:first-child, .achievements summary {
+  font-weight: 600;
+  color: var(--ink);
+}
+.labShortcut .inline:last-child {
+  font-size: 14px;
+  text-align: right;
+}
+.labShortcut svg, .achievements summary svg, .achievements summary:hover {
+  color: var(--accent);
 }
 .stats .panel {
   padding: 0 20px;
@@ -356,59 +552,17 @@ progress::-moz-progress-bar {
   border: none;
   padding-left: 0;
 }
-.stats strong {
-  display: block;
-  font-size: 28px;
-  font-weight: 550;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-.stats p,
-.split p,
-.spread p,
-.options p {
-  font-size: 14px;
-}
-.split {
-  grid-template-columns: 1fr 1fr;
-  border: 0;
-  padding: 0;
-  gap: 64px;
-}
-.category {
-  padding: 8px 0;
-  color: var(--soft);
-}
-.category:first-of-type {
-  margin-top: 12px;
-}
-.category:hover {
-  color: var(--accent);
-}
-.spotlight {
-  border-left: 1px solid var(--line);
-  padding-left: 40px;
-  align-self: center;
-}
-.spotlight > svg {
-  display: none;
-}
-.spotlight h2 {
-  margin: 6px 0 16px;
-}
-.achievements summary {
-  font-size: 15px;
-}
 .achievements summary span {
   margin-left: auto;
   color: var(--muted);
   font-size: 13px;
 }
 .achievements .stats {
-  border: 0;
-  margin: 0;
+  padding: 8px 0 20px;
+  row-gap: 20px;
 }
 .stats .award strong {
+  display: block;
   font-size: 15px;
   margin-top: 8px;
   letter-spacing: -0.01em;
@@ -574,12 +728,13 @@ progress::-moz-progress-bar {
     flex: 1;
     min-width: 0;
   }
-  .split {
-    gap: 24px;
+  .metric {
+    padding: 14px;
   }
-  .spotlight {
-    padding-left: 20px;
+  .learningOverview {
+    padding: 16px;
   }
+  .spotlight { padding: 16px }
   .tile > .row:first-child > svg {
     display: none;
   }
@@ -588,25 +743,25 @@ progress::-moz-progress-bar {
   }
 }
 @media (max-width: 680px) {
-  .stats,
-  .split {
-    grid-template-columns: 1fr 1fr;
-    gap: 20px 0;
-    margin: 24px 0;
-  }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .dashboardMetrics { gap: 10px; margin-top: 18px }
+  .metric strong { font-size: 24px }
+  .metric p { font-size: 13px }
+  .metric svg { width: 32px; height: 32px; padding: 6px; stroke-width: 2.25 }
+  .learningOverview { grid-template-columns: minmax(0, 1fr); gap: 14px }
+  .courseSummary { padding: 2px }
+  .spotlight .primary { margin-top: 16px }
+  .dashboardTools { padding: 0 16px }
+  .labShortcut { flex-wrap: wrap }
+  .labShortcut .inline:last-child { margin-left: auto }
+  .achievements summary span { text-align: right }
+  .achievements summary::after { flex: none }
   .stats .panel {
     padding: 0 12px;
   }
   .stats .panel:nth-child(odd) {
     padding-left: 0;
     border-left: none;
-  }
-  .split {
-    display: block;
-  }
-  .spotlight {
-    border-left: none;
-    padding: 16px 0;
   }
   .activityRow svg,
   .options > div > svg,
@@ -726,12 +881,18 @@ progress::-moz-progress-bar {
   }
 }
 
-.labShortcut {
-  flex-wrap: wrap;
-  padding: 16px 0;
-  border-top: 1px solid var(--line);
-}
-.labShortcut > span:first-child {
-  font-weight: 600;
-  color: var(--ink);
+@media (max-width: 420px) {
+  .metric {
+    padding: 12px;
+    gap: 6px 2px;
+  }
+  .metric p { grid-column: 1 / -1 }
+  .metric svg { grid-row: 2; width: 28px; height: 28px; padding: 4px }
+  .metric small { font-size: 14px }
+  .courseSummary h2 { font-size: 17px }
+  .spotlight .primary { width: 100% }
+  .academyArt { max-width: 42% }
+  .academyArt g > path { vector-effect: none }
+  .labShortcut .inline:last-child { margin-left: 26px; text-align: left }
+  .achievements summary span { font-size: 12px }
 }

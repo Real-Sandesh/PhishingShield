@@ -12,7 +12,7 @@
 }
 .scale li { border-top: 4px solid var(--line); padding: 6px 2px }
 .scale [aria-current] { border-color: currentColor; color: var(--ink); font-weight: 600 }
-.trail, .insights > * { border-bottom: 1px solid var(--line); padding: 16px 0 }
+.trail { border-bottom: 1px solid var(--line); padding: 16px 0 }
 .trail summary { cursor: pointer; color: var(--accent); font-weight: 600 }
 
 .guidance {
@@ -104,8 +104,9 @@
 .trail b { text-align: center; border-radius: 50%; background: var(--panel); min-width: 28px; line-height: 28px }
 .trail small { display: block }
 .insightGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 32px }
+.insights > * { margin-top: 16px; padding: 20px 22px }
 .insights h2 { font-size: 17px; margin-bottom: 12px }
-.insights .row, .trend { padding-block: 6px; font-size: 14px }
+.trend { padding-block: 6px; font-size: 14px }
 .trend { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px }
 .trend progress { grid-column: span 2; width: 100%; height: 6px; margin: 0 }
 .week { display: flex; margin: 16px 0 6px }
@@ -114,12 +115,44 @@
 .earnedCertificate { text-align: center; background: var(--panel); padding: 28px 18px; border-radius: 12px }
 .reviewTopic a { display: inline-block; margin: 8px 18px 0 0 }
 .insights:empty { display:none }
+.scanSigns h2, .scanSigns ul, .scanSigns li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.scanSigns h2 svg { color: var(--warn) }
+.scanSigns ul { padding: 0; margin: 16px 0 0; gap: 0; list-style: none }
+.scanSigns li {
+  flex: 1;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--soft);
+  padding-inline: 18px;
+}
+.scanSigns li:first-child { padding-left: 0 }
+.scanSigns li:last-child { padding-right: 0 }
+.scanSigns li + li { border-left: 1px solid var(--line) }
+.scanSigns strong {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 10%, var(--panel));
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .insights > * { padding: 18px 16px }
+  .scanSigns ul { display: block; margin-top: 6px }
+  .scanSigns li { padding: 9px 0 }
+  .scanSigns li + li { border-left: 0; border-top: 1px solid var(--line) }
+  .scanSigns li:last-child { padding-bottom: 0 }
+}
 .skeleton { display: grid; gap: 14px; padding-block: 32px; color: var(--muted) }
 .skeleton::before,.skeleton::after { content: ''; background: var(--line); border-radius: 8px; height: 24px; width: 65% }
 .skeleton::after { height: 130px; width: 100% }
 @media (prefers-reduced-motion:no-preference) {
   .skeleton { animation: breathe 1s ease-in-out alternate infinite }
-  main > :is(.reader,.academyTop,.prompt,h1,.authCard), .guidance { animation: slideIn .18s ease-out }
+  main > :is(.reader,.academyTop,h1), .guidance { animation: slideIn .18s ease-out }
 }
 @keyframes breathe { to { opacity: .68 } }
 .navGroup {display:none}

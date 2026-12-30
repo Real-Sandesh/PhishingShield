@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { tr, getLanguage } from '../i18n'
 import { catalog, learningDay, findItem, lessonQuiz, total } from './progress'
@@ -107,10 +108,15 @@ export function Insights({ rows, warnings, user, done }) {
       <Link to={'/academy/lessons/'+lesson.id}>{tr('Review lesson')} →</Link>
       <Link to={'/academy/quizzes/'+lessonQuiz(lesson.id).id}>{tr('Try again')} →</Link>
     </div>}
-    {warnings.length > 0 && <section>
-      <h2>{tr('Frequent signs in local scans')}</h2>
-      {[...warnings].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([name,n])=>
-        <div className="row" key={name}><span>{tr(name)}</span><strong>×{n}</strong></div>)}
-    </section>}
+    {warnings.length > 0 && (
+      <section className="scanSigns">
+        <h2><TriangleAlert size={18} aria-hidden="true" />{tr('Frequent signs in local scans')}</h2>
+        <ul>
+          {[...warnings].sort((a,b) => b[1]-a[1]).slice(0,3).map(([name,n]) => (
+            <li key={name}><span>{tr(name)}</span><strong>×{n}</strong></li>
+          ))}
+        </ul>
+      </section>
+    )}
   </section>
 }
