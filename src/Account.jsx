@@ -1,6 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Eye, EyeOff, LockKeyhole, ArrowRight } from 'lucide-react'
+import {
+  Eye, EyeOff, LockKeyhole, ArrowRight, Pencil, CalendarDays, Clock3,
+  KeyRound, LogIn, LogOut, LayoutDashboard, Check, CircleCheck, ShieldCheck,
+} from 'lucide-react'
+import './profile.css'
 import { Language } from './AccountControls'
 import { tr } from './i18n'
 
@@ -182,120 +186,188 @@ function GoogleAccess({ account, load }) {
   )
 }
 
-function Profile({ user, submit, language, logout }) {
-  const [editing, edit] = useState(false)
+function ProfileCover() {
+  return (
+    <div className="profileCover">
+      <h1>{tr('My profile')}</h1>
+      <svg viewBox="0 0 680 156" preserveAspectRatio="none" aria-hidden="true" fill="none">
+        <path className="peakMist" d="M0 107 60 88 95 92 146 75 185 89 203 82 246 94 288 78 303 83 360 60 415 84 473 70 532 76 579 62 600 69 647 49 680 52V156H0Z"/>
+        <path className="peakFar" d="M0 125 122 96 148 104 226 89 242 96 276 91 314 99 386 66 402 70 423 58 469 87 568 80 620 64 680 79V156H0Z"/>
+        <path className="peakSnow" d="m345 85 41-19 16 4 21-12 32 20-31-13-9 7-9 1-8 6-12-9-6 5Z"/>
+        <path className="peakBody" d="m304 138 93-42 43-28 16-3 43-39 25 14 14-2 41 34 14 2 61 43 26 8v31H304Z"/>
+        <path className="peakLight" d="m344 121 53-25 43-28 16-3 43-39-17 34 4 8-35 26 9-15-39 30-8-3Z"/>
+        <path className="peakShadow" d="m499 26 25 14 14-2-11 18 32 45-35-19-16-27-13-4-12 9Zm-4 49-18 33 35-17 36 25-29-40-8-4-15-17 6 18Z"/>
+        <path className="peakSnow" d="m397 96 43-28 16-3 43-39 25 14 14-2 41 34-29-15-12-13-4 9-11-7-4 4-20-18-10 20-16 9-11 16 1-7-16 10-5-6Zm83-29 13-11-10 16-19 11Zm18-24 13 14-8-3 5 11-10-11Z"/>
+        <path className="peakNear" d="M0 110 39 107 102 116 141 111 215 126 266 114 290 117 330 110 376 120 404 111 420 114 467 108 515 96 554 105 595 93 642 67 680 54V156H0Z"/>
+        <path className="peakFront" d="m0 141 88-13 48 6 54-2 86 14 26-8 58 3 79-15 53-3 32-12 37 6 39-9 32-15 48-10v73H0Z"/>
+        <path className="peakBirds" d="M304 44q7-1 11 5 3-8 12-9m8-13q5 0 8 4 2-5 8-6m-3 29q4 0 7 4 1-4 7-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+      </svg>
+    </div>
+  )
+}
+
+function profileDate(value, language, withTime = false) {
+  if (value == null || value === '') return '—'
+  const date = new Date(value)
+  if (!Number.isFinite(date.getTime())) return '—'
+  return date.toLocaleString(language, { dateStyle: 'medium', ...(withTime && { timeStyle: 'short' }) })
+}
+
+function AccountFacts({ user, language }) {
+  const google = user.provider === 'google'
+  const facts = [
+    [google ? Google : KeyRound, 'Sign-in method', google ? 'Google' : tr(user.provider === 'email' ? 'Email and password' : 'Username and password')],
+    [CalendarDays, 'Account created', profileDate(user.createdAt, language)],
+    [Clock3, 'Last sign-in', profileDate(user.lastLogin, language, true)],
+  ]
+  if (user.loginCount != null) facts.push([LogIn, 'Total sign-ins', user.loginCount])
+  return (
+    <dl className="accountFacts">
+      {facts.map(([Icon, label, value]) => (
+        <div key={label}>
+          <dt><Icon size={18} aria-hidden="true" />{tr(label)}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function initial(name, language) {
+  const trimmed = name.trim()
+  if (!trimmed) return '?'
+  const first = typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(language).segment(trimmed).containing(0).segment
+    : Array.from(trimmed)[0]
+  return first.toLocaleUpperCase(language)
+}
+
+function Profile({ user, submit, language, logout, error, choose }) {
+  const [draft, setDraft] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const [problem, fail] = useState('')
   const [saved, confirmSaved] = useState(false)
+  const editButton = useRef(null)
+
+  function finishEdit() {
+    setDraft(null)
+    fail('')
+    requestAnimationFrame(() => editButton.current?.focus({ preventScroll: true }))
+  }
   async function save(e) {
     e.preventDefault()
-    const fields = new FormData(e.currentTarget)
+    if (saving || !draft.displayName.trim()) return
     setSaving(true)
-    const error = await submit('profile', {
-      displayName: fields.get('displayName'),
-      bio: fields.get('bio'),
-    })
+    const issue = await submit('profile', draft)
     setSaving(false)
-    fail(error || '')
-    if (!error) {
-      edit(false)
-      confirmSaved(true)
-    }
+    if (issue) return fail(issue)
+    finishEdit()
+    confirmSaved(true)
   }
+  async function signOut() {
+    setLeaving(true)
+    try { await logout() }
+    finally { setLeaving(false) }
+  }
+
   return (
-    <>
-      <div className="avatar" aria-hidden="true">
-        {Array.from(user.name.trim())[0]?.toUpperCase()}
+    <section className="authCard profileCard">
+      <ProfileCover />
+      <div className="profileBody">
+        <div className="profileBar">
+          <div className="avatar" aria-hidden="true">
+            {initial(draft?.displayName.trim() || user.name, language)}
+          </div>
+          {!draft && (
+            <button
+              ref={editButton}
+              className="secondary"
+              disabled={leaving}
+              onClick={() => {
+                setDraft({ displayName: user.name, bio: user.bio || '' })
+                confirmSaved(false)
+              }}
+            >
+              <Pencil size={16} aria-hidden="true" />{tr('Edit profile')}
+            </button>
+          )}
+        </div>
+        {draft ? (
+          <form className="credentials profileEditor" method="post" onSubmit={save}>
+            <label htmlFor="displayName">{tr('Display name')}</label>
+            <input
+              autoFocus
+              id="displayName"
+              name="displayName"
+              value={draft.displayName}
+              onChange={e => setDraft({ ...draft, displayName: e.target.value })}
+              maxLength={60}
+              disabled={saving}
+              required
+              autoComplete="name"
+            />
+            <label htmlFor="bio">
+              {tr('About me')} <small aria-hidden="true">{draft.bio.length} / 160</small>
+            </label>
+            <input
+              id="bio"
+              name="bio"
+              maxLength={160}
+              disabled={saving}
+              value={draft.bio}
+              onChange={e => setDraft({ ...draft, bio: e.target.value })}
+              placeholder={tr('A short introduction (optional)')}
+            />
+            <small>{tr('Your sign-in details will stay the same.')}</small>
+            {problem && <p role="alert">{tr(failures[problem] || failures.unavailable)}</p>}
+            <div className="profileActions">
+              <button className="primary" disabled={saving || !draft.displayName.trim()}>
+                <Check size={17} aria-hidden="true" />{tr(saving ? 'Please wait…' : 'Save profile')}
+              </button>
+              <button className="secondary" type="button" disabled={saving} onClick={finishEdit}>
+                {tr('Cancel')}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <div className="profileIdentity">
+              <h2 dir="auto">{user.name}</h2>
+              {user.email && <p dir="ltr">{user.email}</p>}
+              {user.bio && <p className="profileBio" dir="auto">{user.bio}</p>}
+              {saved && <p role="status"><CircleCheck size={16} aria-hidden="true" />{tr('Profile saved.')}</p>}
+            </div>
+            <AccountFacts user={user} language={language} />
+            <div className="profileActions">
+              <Link to="/dashboard" className="primary">
+                <LayoutDashboard size={17} aria-hidden="true" />{tr('Dashboard')}
+              </Link>
+              <button className="profileLogout" onClick={signOut} disabled={leaving}>
+                <LogOut size={17} aria-hidden="true" />{tr(leaving ? 'Please wait…' : 'Sign out')}
+              </button>
+            </div>
+            {error && <p role="alert">{tr('Sign-out failed. Try again.')}</p>}
+          </>
+        )}
       </div>
-      {editing ? (
-        <form className="credentials" method="post" onSubmit={save}>
-          <label htmlFor="displayName">{tr('Display name')}</label>
-          <input
-            id="displayName"
-            name="displayName"
-            defaultValue={user.name}
-            maxLength={60}
-            required
-            autoComplete="name"
-          />
-          <label htmlFor="bio">{tr('About me')}</label>
-          <input
-            id="bio"
-            name="bio"
-            maxLength={160}
-            defaultValue={user.bio}
-            placeholder={tr('A short introduction (optional)')}
-          />
-          <small>{tr('Your sign-in details will stay the same.')}</small>
-          {problem && <p role="alert">{tr(failures[problem] || failures.unavailable)}</p>}
-          <button className="primary" disabled={saving}>
-            {tr('Save profile')}
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => {
-              edit(false)
-              fail('')
-            }}
-          >
-            {tr('Cancel')}
-          </button>
-        </form>
-      ) : (
-        <>
-          <h2>{user.name}</h2>
-          {user.email && <p>{user.email}</p>}
-          {user.bio && <p>{user.bio}</p>}
-          {saved && <p role="status">{tr('Profile saved.')}</p>}
-          <button
-            className="secondary"
-            onClick={() => {
-              edit(true)
-              confirmSaved(false)
-            }}
-          >
-            {tr('Edit profile')}
-          </button>
-          <dl className="accountFacts">
-            {[
-              [
-                tr('Sign-in method'),
-                user.provider === 'google' ? 'Google' : tr(user.provider === 'email' ? 'Email and password' : 'Username and password'),
-              ],
-              [tr('Account created'), new Date(user.createdAt).toLocaleDateString(language)],
-              [
-                tr('Last sign-in'),
-                new Date(user.lastLogin).toLocaleString(language, {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                }),
-              ],
-              ...(user.loginCount == null ? [] : [[tr('Total sign-ins'), user.loginCount]]),
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <button onClick={logout}>{tr('Sign out')}</button>
-        </>
-      )}
-    </>
+      <div className="profileFooter">
+        <a href="/privacy"><ShieldCheck size={16} aria-hidden="true" />{tr('Privacy Policy')}</a>
+        <Language {...{ language, choose }} />
+      </div>
+    </section>
   )
 }
 
 export default function Account({ account, error, logout, language, choose, submit, load }) {
   const failed = new URLSearchParams(useLocation().search).get('error')
   const user = account?.user
+  if (user) return <Profile {...{ user, submit, language, logout, error, choose }} />
   return (
     <section className="authCard">
-      {!user && <img src="/phishingshield.svg" alt="" width="46" />}
-      <h1>{tr(user ? 'My profile' : 'Sign in')}</h1>
-      {user ? (
-        <Profile {...{ user, submit, language, logout }} />
-      ) : !account ? (
+      <img src="/phishingshield.svg" alt="" width="46" />
+      <h1>{tr('Sign in')}</h1>
+      {!account ? (
         <p role="status">{tr('Loading…')}</p>
       ) : account.offline ? (
         <OfflineSignIn load={load} />
@@ -309,9 +381,8 @@ export default function Account({ account, error, logout, language, choose, subm
           <LocalForm submit={submit} email={account.emailAuth} />
         </>
       )}
-      {error && <p role="alert">{tr('Sign-out failed. Try again.')}</p>}
-      <Link className="inline" to={user ? '/dashboard' : '/'}>
-        {tr(user ? 'Dashboard' : 'Continue as guest')} <ArrowRight size={16} />
+      <Link className="inline" to="/">
+        {tr('Continue as guest')} <ArrowRight size={16} />
       </Link>
       <div className="accountNote">
         <LockKeyhole size={17} />

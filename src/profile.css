@@ -1,0 +1,257 @@
+.authCard.profileCard {
+  --profile-pad: clamp(22px, 4vw, 32px);
+  --avatar-size: 88px;
+  width: min(100%, 640px);
+  display: block;
+  text-align: left;
+  padding: 0;
+  background: var(--panel);
+  border-radius: 22px;
+}
+.profileCover {
+  --sky-top: #b3d6ff;
+  --sky-base: #eff8ff;
+  --sun: #fffbec;
+  --haze: #c0d9f4;
+  --far: #95bde8;
+  --mountain: #628ed1;
+  --ridge: #416dbb;
+  --light: #b6d6fc;
+  --snow: #f9fcff;
+  --near: #4774ba;
+  --front: #2b55a0;
+  position: relative;
+  isolation: isolate;
+  border-radius: 21px 21px 0 0;
+  height: 144px;
+  color: #12376b;
+  background: radial-gradient(ellipse at 65% 45%, #fff1cbb3, transparent 37%),
+    linear-gradient(165deg, var(--sky-top), var(--sky-base) 82%);
+}
+.dark .profileCover {
+  --sky-top: #12264a;
+  --sky-base: #475996;
+  --sun: #e3f4ff;
+  --haze: #445b90;
+  --far: #354e85;
+  --mountain: #244478;
+  --ridge: #132e5b;
+  --light: #5885bd;
+  --snow: #bde2ff;
+  --near: #203b6b;
+  --front: #10294f;
+  color: #f2f8ff;
+  background: radial-gradient(ellipse at 65% 45%, #6892cc70, transparent 38%),
+    linear-gradient(165deg, var(--sky-top), var(--sky-base));
+}
+.profileCover::before {
+  content: '';
+  position: absolute;
+  left: 60%;
+  top: 20%;
+  width: 48px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 0 9px #ffffff24, 0 0 0 22px #ffffff15;
+}
+.dark .profileCover::before {
+  width: 32px;
+  box-shadow: 0 0 0 6px #ffffff14, 0 0 0 14px #ffffff09;
+}
+.profileCover svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  shape-rendering: geometricPrecision;
+}
+.peakMist { fill: var(--haze) }
+.peakFar { fill: var(--far) }
+.peakBody { fill: var(--mountain) }
+.peakLight { fill: var(--light) }
+.peakShadow { fill: var(--ridge) }
+.peakSnow { fill: var(--snow) }
+.peakNear { fill: var(--near) }
+.peakFront { fill: var(--front) }
+.peakBirds { opacity: .68; vector-effect: non-scaling-stroke }
+.profileCover h1 {
+  position: relative;
+  z-index: 1;
+  padding: 24px var(--profile-pad) 0;
+  font-size: 23px;
+  letter-spacing: -.035em;
+}
+.profileBody {
+  padding: 0 var(--profile-pad) 24px;
+}
+.profileBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding-top: 10px;
+}
+.profileBar .avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  position: relative;
+  margin-top: calc(-.5 * var(--avatar-size) - 10px);
+  width: var(--avatar-size);
+  aspect-ratio: 1;
+  border: 4px solid var(--panel);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #1576db, #354ac7 84%);
+  box-shadow: 0 2px 6px var(--shade);
+  font-size: calc(var(--avatar-size) * .4);
+  font-weight: 650;
+  color: white;
+  line-height: 1;
+}
+.dark .profileBar .avatar {
+  background: linear-gradient(145deg, #98dfff, #839bff);
+  color: #112553;
+}
+.profileBar .secondary {
+  font-size: 14px;
+  min-height: 42px;
+  padding: 7px 13px;
+  white-space: normal;
+}
+.profileIdentity {
+  margin: 8px 0 22px;
+}
+.profileIdentity h2 {
+  font-size: clamp(22px, 3vw, 26px);
+  letter-spacing: -.035em;
+}
+.profileIdentity p {
+  margin-top: 3px;
+  font-size: 15px;
+}
+.profileIdentity .profileBio {
+  color: var(--soft);
+  margin-top: 12px;
+}
+.profileIdentity [role=status] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--good);
+  font-size: 14px;
+}
+.accountFacts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+  margin: 0;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--inset);
+}
+.accountFacts div {
+  padding: 16px 0;
+}
+.accountFacts div:nth-child(n+3) { border-top: 1px solid var(--line) }
+.accountFacts div:last-child:nth-child(odd) { grid-column: 1 / -1 }
+.accountFacts dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.accountFacts svg { width: 18px; height: 18px; color: var(--accent) }
+.accountFacts dd {
+  margin: 4px 0 0 28px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.profileActions, .profileFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.profileActions { margin-top: 22px }
+.profileActions .primary, .profileActions .secondary { min-height: 44px; margin: 0 }
+.profileLogout, .profileFooter a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.profileLogout {
+  color: var(--bad);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.profileLogout:hover {
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 9%, transparent);
+}
+.profileFooter {
+  border-top: 1px solid var(--line);
+  padding: 9px var(--profile-pad);
+}
+.profileFooter a, .profileFooter .language { color: var(--muted); font-size: 13px }
+.profileFooter a:hover { color: var(--accent) }
+.profileEditor {
+  margin-top: 12px;
+  gap: 9px;
+}
+.profileEditor label {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.profileEditor small { font-weight: 400; line-height: 1.5 }
+.profileEditor .profileActions { margin-top: 12px }
+@media (max-width: 610px) {
+  .authCard.profileCard {
+    --profile-pad: clamp(15px, 4.5vw, 24px);
+    --avatar-size: 76px;
+  }
+  .profileCover { height: 116px }
+  .profileCover h1 { padding-top: 20px; font-size: 20px }
+  .profileCover::before { width: 34px; top: 23%; left: 58% }
+  .peakBirds { display: none }
+  .profileIdentity { margin: 4px 0 18px }
+  .profileIdentity p { font-size: 14px }
+  .accountFacts {
+    display: block;
+    padding: 0 14px;
+  }
+  .accountFacts div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 0;
+    gap: 12px;
+  }
+  .accountFacts div + div { border-top: 1px solid var(--line) }
+  .accountFacts dt { flex-shrink: 0; max-width: 52%; gap: 8px }
+  .accountFacts dd { margin: 0; font-size: 13px; text-align: right; text-wrap: balance }
+  .profileActions { margin-top: 18px }
+  .profileBody { padding-bottom: 18px }
+  .profileBar .secondary { min-height: 44px }
+}
+@media (max-width: 380px) {
+  .profileBar .secondary, .profileActions :is(.primary,.secondary), .profileLogout {
+    padding-inline: 10px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .accountFacts { padding-inline: 10px }
+  .accountFacts div { gap: 8px }
+  .accountFacts dt { max-width: 56%; gap: 6px }
+  .accountFacts svg { width: 16px; height: 16px }
+  .profileFooter a, .profileFooter .language { gap: 4px; padding-inline: 0 }
+  .profileFooter a svg { display: none }
+}

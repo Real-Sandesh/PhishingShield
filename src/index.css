@@ -824,7 +824,6 @@ dialog::backdrop {
   border-color: var(--accent);
 }
 .credentials,
-.accountFacts,
 .setupHelp {
   width: 100%;
   text-align: left;
@@ -882,8 +881,7 @@ dialog::backdrop {
   flex: 1;
   border-top: 1px solid var(--line);
 }
-.setupHelp,
-.accountFacts {
+.setupHelp {
   margin: 0;
   background: var(--field);
   border-radius: 12px;
@@ -897,21 +895,6 @@ dialog::backdrop {
   padding: 10px;
   border-radius: 6px;
   user-select: all;
-}
-.accountFacts div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
-}
-.accountFacts dt {
-  color: var(--muted);
-}
-.accountFacts dd {
-  text-align: right;
-  margin: 0;
-  font-weight: 550;
 }
 main.inner:has(.authCard) {
   padding-block: 28px;
@@ -954,22 +937,6 @@ main.inner:has(.authCard) {
   }
 }
 
-
-.authCard .avatar {
-  display: grid;
-  place-items: center;
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  background: var(--active);
-  border: 1px solid var(--edge);
-  font-size: 30px;
-  font-weight: 650;
-  color: var(--accent);
-}
-.authCard .accountFacts + button {
-  min-height: 38px;
-}
 
 @media(max-width:600px){
  .site :is(input:not([type=checkbox],[type=radio]),textarea,select){font-size:16px;max-width:100%}
