@@ -111,7 +111,7 @@
 .week { display: flex; margin: 16px 0 6px }
 .week span { flex: 1; font-size: 12px; text-align: center; color: var(--muted) }
 .week svg { display: block; margin: 6px auto; width: 24px; fill: var(--accent) }
-.startHere, .earnedCertificate { text-align: center; background: var(--panel); padding: 28px 18px; border-radius: 12px }
+.earnedCertificate { text-align: center; background: var(--panel); padding: 28px 18px; border-radius: 12px }
 .reviewTopic a { display: inline-block; margin: 8px 18px 0 0 }
 .insights:empty { display:none }
 .skeleton { display: grid; gap: 14px; padding-block: 32px; color: var(--muted) }

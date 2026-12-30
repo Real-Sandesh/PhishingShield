@@ -8,6 +8,8 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
+  RotateCcw,
+  SearchX,
   Award,
   Trophy,
   BookOpen,
@@ -155,6 +157,49 @@ function Records({ items, show, remove }) {
     </table>
   )
 }
+function ActivityIllustration() {
+  return (
+    <svg className="activityIllustration" viewBox="0 0 80 72" width="80" height="72" fill="none" aria-hidden="true">
+      <circle cx="39" cy="36" r="33" fill="currentColor" opacity=".07" />
+      <g stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="14" y="17" width="36" height="44" rx="5" transform="rotate(-12 14 17)"
+          fill="var(--tint)" strokeOpacity=".45" />
+        <rect x="25" y="11" width="36" height="46" rx="5" fill="var(--inset)" />
+        <path d="M33 22h19M33 30h12M33 38h8" strokeOpacity=".65" />
+        <circle cx="56" cy="49" r="13" fill="var(--accent)" />
+        <path d="M56 42v7l5 3" stroke="var(--panel)" />
+        <path d="M68 18l3-3m-1 10h4M8 44h4m-2-2v4" strokeOpacity=".6" />
+      </g>
+    </svg>
+  )
+}
+
+function ActivityPlaceholder({ title, description, filtered = false, children }) {
+  return (
+    <div className="activityPlaceholder">
+      {filtered ? <SearchX size={38} aria-hidden="true" /> : <ActivityIllustration />}
+      <div className="activityCopy">
+        <strong>{tr(title)}</strong>
+        <p>{tr(description)}</p>
+      </div>
+      <div className="activityChoices">
+        {children || (
+          <>
+            <Link className="primary" to="/scanner">
+              <ScanLine size={17} aria-hidden="true" />{tr('Scan a link')}
+            </Link>
+            <Link className="secondary" to="/academy/lessons">
+              <BookOpen size={17} aria-hidden="true" />{tr('Start a lesson')}
+            </Link>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const activityHint = 'Your local scans and Academy activity will appear here.'
+
 function SignInNotice() {
   return (
     <section className="panel">
@@ -267,17 +312,27 @@ export function Dashboard({ owner, rows, user, labStats }) {
           ))}
         </div>
       ) : (
-        <p className="startHere">
-          {tr('No recent activity.')} <Link to="/scanner">{tr('Scan a link')}</Link> {tr('or')}{' '}
-          <Link to="/academy">{tr('start a lesson')}</Link>.
-        </p>
+        <ActivityPlaceholder
+          title="No recent activity."
+          description={owner ? activityHint : 'Sign in to keep a record of your scans and lessons.'}
+        />
       )}
     </>
   )
 }
 
 export function History(props) {
-  if (!props.owner) return <div className="reader"><h1>{tr('History')}</h1><SignInNotice /></div>
+  if (!props.owner) return (
+    <>
+      <h1>{tr('History')}</h1>
+      <ActivityPlaceholder
+        title="Sign in to see your history"
+        description="Sign in to save scan history and Academy progress in this browser. Guest activity isn’t saved."
+      >
+        <Link className="primary" to="/login">{tr('Sign in')} <ArrowRight size={17} aria-hidden="true" /></Link>
+      </ActivityPlaceholder>
+    </>
+  )
   return <SavedHistory {...props} />
 }
 function SavedHistory({ owner, rows }) {
@@ -339,6 +394,22 @@ function SavedHistory({ owner, rows }) {
         <RiskResults result={report} lesson={findItem('lessons', relatedLesson(report))} />
       </>
     )
+  if (!all.length) return (
+    <>
+      <h1>{tr('History')}</h1>
+      {damaged && <p role="alert">{tr('Some saved reports could not be read.')}</p>}
+      {notice && <p role="status">{tr(notice)}</p>}
+      <ActivityPlaceholder title="No saved activity yet." description={activityHint} />
+    </>
+  )
+
+  function clearFilters() {
+    setQuery('')
+    setFilter('')
+    setRisk('')
+    setPage(0)
+    document.getElementById('history-search')?.focus()
+  }
   return (
     <>
       <h1>{tr('History')}</h1>
@@ -351,6 +422,7 @@ function SavedHistory({ owner, rows }) {
       <div className="toolbar" onChange={() => setPage(0)}>
         <input
           type="search"
+          id="history-search"
           aria-label={tr('Search history')}
           placeholder={tr('Search activity or findings')}
           value={query}
@@ -392,8 +464,8 @@ function SavedHistory({ owner, rows }) {
         <p role="status">
           {tr(notice)} {matches.length} {tr('of')} {all.length} {tr(all.length === 1 ? 'record' : 'records')}
         </p>
-        {!!all.length && (
-          <button className="quiet" disabled={!matches.length} onClick={() => remove(matches)}>
+        {!!matches.length && (
+          <button className="quiet" onClick={() => remove(matches)}>
             <Trash2 size={16} />
             {tr(matches.length === all.length ? 'Clear all history' : 'Delete matching records')}
           </button>
@@ -417,10 +489,15 @@ function SavedHistory({ owner, rows }) {
           )}
         </>
       ) : (
-        <p className="startHere">
-          {tr(all.length ? 'No matching activity. Try another filter.' : 'No saved activity yet.')}
-          {!all.length && <> <Link to="/scanner">{tr('Scan a link')}</Link> · <Link to="/academy">{tr('start a lesson')}</Link></>}
-        </p>
+        <ActivityPlaceholder
+          filtered
+          title="No matching activity"
+          description="Try a different search or clear your filters."
+        >
+          <button className="secondary" onClick={clearFilters}>
+            <RotateCcw size={16} aria-hidden="true" />{tr('Clear filters')}
+          </button>
+        </ActivityPlaceholder>
       )}
     </>
   )
