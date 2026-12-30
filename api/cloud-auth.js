@@ -2,7 +2,7 @@ import { accountInput, normalizeEmail, validUsername, validNewPassword } from '.
 import { mergeAtomic, progressStore, syncMetadata } from '../server/academySync.js'
 import { snapshot } from '../src/academy/sync.js'
 import { createHash } from 'node:crypto'
-
+import { googleRecovery, recoveryCookies } from '../server/cloudRecovery.js'
 
 const clean = (value, max) => typeof value === 'string' && value.length <= max &&
   !/\p{Cc}/u.test(value) ? value.trim() : ''
@@ -68,7 +68,7 @@ export default async function handler(req, res) {
       req.query?.action ?? searchParams.get('action')
     const google = process.env.SUPABASE_GOOGLE_ENABLED === 'true'
     const callback = origin + '/api/auth/google/callback'
-    const oauth = action === 'google' || action === 'google/callback'
+    const oauth = ['google', 'google/callback', 'google/recover'].includes(action)
     const post = ['login', 'register', 'profile', 'logout', 'progress', 'forgot', 'reset'].includes(action)
     if (!post && !oauth && action !== 'session') return fail(404, 'unknown')
     if (req.method !== (post ? 'POST' : 'GET')) return fail(405, 'invalid')
@@ -78,12 +78,50 @@ export default async function handler(req, res) {
     if (post && (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '') ||
         Number(req.headers['content-length']) > 4096)) return fail(400, 'invalid')
 
-    const guest = { emailAuth: true, emailRegistration: true, emailRecovery: true, configured: google, user: null }
+    const guest = {
+      emailAuth: true, emailRegistration: true, configured: google, user: null,
+      emailRecovery: Boolean(process.env.SUPABASE_SECRET_KEY?.startsWith('sb_secret_')),
+      googleRecovery: google,
+    }
     // Skip SDK initialization for visitors without a session cookie (including chunked cookies).
-    if (action === 'session' && !/(?:^|;\s*)__Host-ps-cloud(?:\.\d+)?=/.test(req.headers.cookie || ''))
+    if (action === 'session' && !/(?:^|;\s*)__Host-ps-cloud(?:-recovery|\.\d+)?=/.test(req.headers.cookie || ''))
       return send(200, guest)
+    const { createServerClient, parseCookieHeader, serializeCookieHeader } = await import('@supabase/ssr')
+    const jar = new Map(parseCookieHeader(req.headers.cookie || '').map(c => [c.name, c.value]))
+    const changes = new Map()
+    function write(name, value, options) {
+      if (value) jar.set(name, value)
+      else jar.delete(name)
+      changes.set(name, serializeCookieHeader(name, value, options))
+      res.setHeader('Set-Cookie', [...changes.values()])
+    }
+    const flow = recoveryCookies(jar, write)
+    if (action === 'google/recover') {
+      if (!google) return fail(404, 'unknown')
+      if (req.headers['sec-fetch-site'] === 'cross-site') return fail(403, 'forbidden')
+      flow.clear()
+      return await googleRecovery({ url, key, callback, flow, redirect })
+    }
+    if (action === 'google/callback' && flow.started) {
+      const code = searchParams.get('code') || req.query?.code
+      if (!google || typeof code !== 'string' || !code || code.length > 1024) {
+        flow.clear()
+        return redirect('/login?error=cancelled')
+      }
+      flow.saveCode(code)
+      return redirect('/login?reset=google')
+    }
+    if (action === 'session' && google && flow.pending) guest.googleResetPending = true
+    if (['google', 'login', 'register', 'logout', 'forgot'].includes(action)) flow.clear()
     if (action === 'forgot' || action === 'reset') {
       const body = await readBody(req)
+      if (action === 'reset' && body?.google === true) {
+        if (!validNewPassword(body.password)) return fail(400, 'invalidPassword')
+        if (!google || !flow.pending) return fail(400, 'expiredVerification')
+        flow.clear()
+        return await googleRecovery({ url, key, flow, password: body.password, send, fail })
+      }
+      if (!guest.emailRecovery) return fail(503, 'mailUnavailable')
       const email = normalizeEmail(body?.email)
       if (!email) return fail(400, 'invalidEmail')
       // Never store a recovery session in the browser or reuse a sign-in cookie.
@@ -94,7 +132,8 @@ export default async function handler(req, res) {
       if (action === 'forgot') {
         if (await emailStatus(url, email) === 'password') {
           const { error } = await auth.resetPasswordForEmail(email)
-          if (error?.status >= 500 || error?.name === 'AuthRetryableFetchError') return fail(503, 'mailUnavailable')
+          if (error?.status === 429) return fail(429, 'busy')
+          if (error) return fail(503, 'mailUnavailable')
         }
         return send(200, { sent: true })
       }
@@ -115,21 +154,13 @@ export default async function handler(req, res) {
       }
       return send(200, { reset: true })
     }
-    const { createServerClient, parseCookieHeader, serializeCookieHeader } = await import('@supabase/ssr')
-    const jar = new Map(parseCookieHeader(req.headers.cookie || '').map(c => [c.name, c.value]))
-    const changes = new Map()
     const client = createServerClient(url, key, {
       cookieOptions: { name: '__Host-ps-cloud', path: '/', sameSite: 'lax', secure: true, httpOnly: true },
       cookies: {
         encode: 'tokens-only',
         getAll: () => Array.from(jar, ([name, value]) => ({ name, value })),
         setAll(items) {
-          for (const { name, value, options } of items) {
-            if (value) jar.set(name, value)
-            else jar.delete(name)
-            changes.set(name, serializeCookieHeader(name, value, options))
-          }
-          res.setHeader('Set-Cookie', [...changes.values()])
+          for (const { name, value, options } of items) write(name, value, options)
         },
       },
     })

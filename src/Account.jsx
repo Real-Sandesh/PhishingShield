@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Eye, EyeOff, Mail, ArrowRight, Pencil, CalendarDays, Clock3,
   KeyRound, LogIn, LogOut, LayoutDashboard, Check, CircleCheck, ShieldCheck,
@@ -43,7 +43,7 @@ const failures = {
   invalidCode: 'This code is incorrect or expired. Try again or request a new code.',
   invalidPassword: 'Use 15–128 characters for your new password.',
   mailUnavailable: 'Password recovery by email is unavailable on this server.',
-  resetRejected: 'Choose a different password and request a new code.',
+  resetRejected: 'Verify your account again and choose a different password.',
   mismatch: 'The passwords do not match.',
   outdated: 'The account server needs an update. Restart the API and refresh this page.',
   expiredVerification: 'Verification expired. Choose Forgot password and verify with Google again.',
@@ -59,13 +59,15 @@ const titles = {
 }
 
 function SignIn({ account, submit, initialError }) {
+  const navigate = useNavigate()
   const googleReset = new URLSearchParams(useLocation().search).get('reset') === 'google'
-  const verified = googleReset && account.recoveryEmail || null
+  const verified = googleReset && (account.recoveryEmail || account.googleResetPending)
+  const [byEmail, setByEmail] = useState(false)
   const [mode, setMode] = useState(verified ? 'reset' : 'login')
   const [verify, setVerify] = useState(false)
   const [visible, show] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [email, setEmail] = useState(verified || '')
+  const [email, setEmail] = useState(googleReset ? account.recoveryEmail || '' : '')
   const [failure, fail] = useState(googleReset && !verified ? 'expiredVerification' : initialError)
   const [notice, notify] = useState('')
   const heading = useRef(null)
@@ -76,12 +78,15 @@ function SignIn({ account, submit, initialError }) {
   const recovery = reset || forgot
   const [proof, setProof] = useState(Boolean(verified))
   const googleProof = reset && proof
-  const showForm = !forgot || account.emailRecovery
-  const recoveryLink = forgot && account.googleRecovery
+  const recoveryLink = forgot && account.googleRecovery && !byEmail
+  const showForm = !forgot || (!recoveryLink && account.emailRecovery)
+  const hostedProof = googleProof && account.emailAuth
   const label = verify ? 'Verify email' : forgot ? 'Send reset code' : titles[mode]
 
   function change(next, message = '') {
+    if (googleReset || initialError) navigate('/login', { replace: true })
     setMode(next)
+    if (next === 'forgot') setByEmail(reset && !googleProof)
     setProof(false)
     setVerify(false)
     notify(message)
@@ -110,7 +115,10 @@ function SignIn({ account, submit, initialError }) {
       notify('Enter the code we emailed you to finish creating your account.')
       heading.current?.focus()
     } else if (problem === 'confirmEmail') change('login', failures.confirmEmail)
-    else if (problem) fail(problem)
+    else if (problem && hostedProof && problem !== 'invalidPassword') {
+      change('login')
+      fail(problem)
+    } else if (problem) fail(problem)
     else if (forgot) change('reset', 'If a password account matches this email, a code will arrive shortly.')
     else if (reset) change('login', 'Password updated. Sign in with your new password.')
   }
@@ -122,10 +130,10 @@ function SignIn({ account, submit, initialError }) {
           ? <span>{forgot || verify ? <Mail aria-hidden="true" /> : <KeyRound aria-hidden="true" />}</span>
           : <img src="/phishingshield.svg" alt="" width="44" />}
         <h1 tabIndex={-1} ref={heading}>{tr(verify ? 'Verify email' : titles[mode])}</h1>
-        {forgot && <p>{tr(recoveryLink && !showForm
+        {forgot && <p>{tr(recoveryLink
           ? 'Verify your Gmail address with Google to choose a new password.'
-          : showForm ? 'Enter the email you used to create your account.' : failures.mailUnavailable)}
-          {account.configured && ' ' + tr('If you joined with Google, use Continue with Google.')}</p>}
+          : showForm ? 'Enter the email you used to create your account.' : failures.mailUnavailable)}</p>}
+        {hostedProof && <p>{tr('Choose a new password for the account you selected with Google.')}</p>}
         {!recovery && !verify && <p>{tr(login
           ? 'Access your scan history and Academy progress.'
           : 'Save your scans and track your Academy progress.')}</p>}
@@ -139,7 +147,12 @@ function SignIn({ account, submit, initialError }) {
       {recoveryLink && <a className="google" href="/api/auth/google/recover">
         <Google />{tr('Verify with Google')}
       </a>}
-      {recoveryLink && showForm && <div className="divider">{tr('or')}</div>}
+      {recoveryLink && account.emailAuth && <p>{tr('Use your existing account. Choosing a new Google account can create a profile.')}</p>}
+      {forgot && account.googleRecovery && account.emailRecovery && (
+        <button type="button" disabled={busy} onClick={() => { fail(''); setByEmail(!byEmail) }}>
+          {tr(byEmail ? 'Verify with Google' : 'Use an email code instead')}
+        </button>
+      )}
       {showForm && <form key={mode} className="credentials" onSubmit={send} method="post">
         {notice && <p className="formNotice" role="status">{tr(notice)}</p>}
         {!recovery && !verify && (
@@ -154,7 +167,7 @@ function SignIn({ account, submit, initialError }) {
           </div>
         )}
         {verify && <input type="hidden" name="username" value={verify.username} />}
-        {!login && (
+        {!login && !hostedProof && (
           <div className="accessField">
             <label htmlFor="email">{tr('Email')}</label>
             <input id="email" name="email" type="email" placeholder="name@gmail.com"

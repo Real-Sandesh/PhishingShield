@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import handler from '../api/cloud-auth.js'
 
@@ -44,6 +45,9 @@ test('cloud auth keeps credentials server-side and verifies cookie sessions', as
   const user = { id: 'example', email: 'demo@example.org', user_metadata: {}, app_metadata: {provider:'email'} }
   const calls = []
   let reserved = false
+  let challenge
+  let oauthPassword = null
+  let oauthIdentities = ['google', 'email']
   t.mock.method(globalThis, 'fetch', async (input, init) => {
     const target = new URL(input)
     calls.push(target.pathname)
@@ -79,7 +83,22 @@ test('cloud auth keeps credentials server-side and verifies cookie sessions', as
       assert.equal(body.type, 'recovery')
       if (body.token !== '12345678') return Response.json({ message: 'expired' }, { status: 403 })
     }
+    if (target.pathname.endsWith('/token') && target.searchParams.get('grant_type') === 'pkce') {
+      const { auth_code, code_verifier } = JSON.parse(init.body)
+      if (auth_code === 'expired' || !code_verifier) return Response.json({ message: 'expired' }, { status: 403 })
+      if (auth_code !== 'demo')
+        assert.equal(createHash('sha256').update(code_verifier).digest('base64url'), challenge)
+      const identities = oauthIdentities.map(provider => ({
+        provider, identity_data: { email: user.email, email_verified: auth_code !== 'unverified' },
+      }))
+      return Response.json({ user: { ...user, identities }, provider_token: 'provider',
+        access_token: 'example', refresh_token: 'refresh', expires_in: 3600, token_type: 'bearer' })
+    }
     if (target.pathname.endsWith('/user')) {
+      if (init.method === 'PUT' && JSON.parse(init.body).password) {
+        oauthPassword = JSON.parse(init.body).password
+        return Response.json(user)
+      }
       if (init.method === 'PUT') user.user_metadata = JSON.parse(init.body).data
       return Response.json(user)
     }
@@ -136,6 +155,43 @@ test('cloud auth keeps credentials server-side and verifies cookie sessions', as
   assert.equal((await request('reset', { ...reset, code: '00000000' })).body.error, 'invalidCode')
   assert.deepEqual((await request('reset', reset)).body, { reset: true })
   assert.equal(jar.size, 0)
+  delete process.env.SUPABASE_SECRET_KEY
+  const features = (await request('session')).body
+  assert.equal(features.googleRecovery, true)
+  assert.equal(features.emailRecovery, false)
+  assert.equal((await request('forgot', forgot)).body.error, 'mailUnavailable')
+  const change = { google: true, password: 'updated after google verification' }
+  assert.equal((await request('reset', change)).body.error, 'expiredVerification')
+  async function recover(code) {
+    const start = await request('google%2Frecover')
+    const link = new URL(start.headers.Location)
+    challenge = link.searchParams.get('code_challenge')
+    assert.ok(challenge)
+    assert.equal(link.searchParams.get('redirect_to'), origin + '/api/auth/google/callback')
+    const callback = await request('google%2Fcallback&code=' + code)
+    assert.equal(callback.headers.Location, '/login?reset=google')
+    const session = (await request('session')).body
+    assert.equal(session.googleResetPending, true)
+    assert.equal(session.user, null)
+    assert.equal((await request('reset', change, 'https://other.example')).status, 403)
+    return request('reset', change)
+  }
+  await request('google%2Frecover')
+  assert.equal((await request('google%2Fcallback&error=access_denied')).headers.Location, '/login?error=cancelled')
+  assert.equal(jar.size, 0)
+  assert.equal((await recover('expired')).body.error, 'expiredVerification')
+  assert.equal((await recover('unverified')).body.error, 'expiredVerification')
+  oauthIdentities = ['google']
+  assert.equal((await recover('googleOnly')).body.error, 'noPassword')
+  assert.equal(oauthPassword, reset.password)
+  oauthIdentities = ['email', 'google']
+  assert.deepEqual((await recover('verified')).body, { reset: true })
+  assert.equal(oauthPassword, change.password)
+  assert.equal(jar.size, 0)
+  assert.equal((await request('reset', change)).body.error, 'expiredVerification')
+  assert.equal((await request('session')).body.user, null)
+  process.env.SUPABASE_SECRET_KEY = secret
+  await request('google%2Frecover')
   const google = new URL((await request('google')).headers.Location)
   assert.equal(google.searchParams.get('redirect_to'),origin+'/api/auth/google/callback')
   assert.ok(google.searchParams.has('code_challenge'))

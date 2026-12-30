@@ -58,7 +58,7 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:5174](http://localhost:5174/). Vite serves the app and forwards `/api` requests to the Node server at `127.0.0.1:8791`. **Ctrl+C** stops both. If PowerShell blocks `npm`, use `npm.cmd`.
+Open [localhost:5174](http://localhost:5174/). Vite serves the app and forwards `/api` requests to the Node server at `127.0.0.1:8791`. Running `npm run dev` again prints the link to the running app. **Ctrl+C** in the original terminal stops both. If PowerShell blocks `npm`, use `npm.cmd`.
 
 The default setup supports browser scans, the Academy, simulations, and local accounts. You can skip `.env` unless you want [optional integrations](#configuration).
 
@@ -205,7 +205,7 @@ The default [Vercel configuration](vercel.json) routes authentication to [the Su
 1. Choose Node.js 24.x and the Vite preset. Set `APP_ORIGIN` to the exact public HTTPS frontend origin, including for the live inspection function.
 2. Create a [Supabase project](https://supabase.com/dashboard). Enable email sign-in and confirmation. Set the Site URL to your frontend origin and allow its exact `/api/auth/google/callback` URL. Both Google sign-in and email confirmation use this route. Open confirmation links in the browser that started registration.
 3. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) for public registration and recovery. The default mail service limits recipients to project team members. In [Auth email templates](https://supabase.com/docs/guides/auth/auth-email-templates), replace the **Reset password** link with a code, for example `<p>Your PhishingShield reset code is <strong>{{ .Token }}</strong>. If you did not request this, ignore this email.</p>` Keep the sign-up confirmation template separate. Choose a short OTP expiry and configure the project's Auth rate limits.
-4. For [Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), register the callback shown by Supabase, typically `https://<project-ref>.supabase.co/auth/v1/callback`, with Google. Put the Google credentials in the Supabase provider settings and enable the provider.
+4. For [Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), register the callback shown by Supabase, typically `https://<project-ref>.supabase.co/auth/v1/callback`, with Google. Put the Google credentials in the Supabase provider settings and enable the provider. **Forgot password?** offers **Verify with Google** first and uses the same callback. Select the Google account matching your password account. Supabase may create a profile for a new Google identity. Google-only users should use **Continue with Google**. Resetting a password requires a verified matching Google identity and an email identity. Complete the reset within five minutes in the same browser.
 5. Before deploying, run the [username migration](server/account-usernames.sql) once in the Supabase SQL editor. Test on a staging project first. The migration reserves new usernames, checks for duplicate mailboxes across providers and restricts email lookup to the server. It preserves existing accounts. Test password reset with a disposable email account and confirm that a Google account cannot register a second profile. Existing email-only users continue signing in by email. Display names do not become usernames.
 6. Configure the following server variables in Vercel and redeploy. Replace the example origin with your own and omit trailing slashes.
 
@@ -213,7 +213,7 @@ The default [Vercel configuration](vercel.json) routes authentication to [the Su
 | --- | --- |
 | `APP_ORIGIN` | `https://getphishingshield.vercel.app` |
 | `SUPABASE_URL` | Project URL from Supabase Connect |
-| `SUPABASE_SECRET_KEY` | Server-only secret key from the same project's API Keys page. Required for registration, username sign-in and password resets. Never expose it through a `VITE_` variable. |
+| `SUPABASE_SECRET_KEY` | Server-only secret key from the same project's API Keys page. Required for registration, username sign-in and email recovery codes. Never expose it through a `VITE_` variable. |
 | `SUPABASE_PUBLISHABLE_KEY` | Publishable key beginning with `sb_publishable_` |
 | `SUPABASE_GOOGLE_ENABLED` | `true` only when Google sign-in is configured |
 | `SUPABASE_ATOMIC_PROGRESS` | Set to `true` after applying the Academy migration below |

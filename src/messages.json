@@ -1364,5 +1364,9 @@
   "Use a Gmail or Google Workspace address to verify with Google.": "Google बाट पुष्टि गर्न Gmail वा Google Workspace को इमेल प्रयोग गर्नुहोस्।",
   "No password account is linked to that email. If you joined with Google, use Continue with Google.": "यो इमेलसँग पासवर्ड भएको खाता जोडिएको छैन। Google बाट खाता बनाउनुभएको हो भने Google बाटै साइन इन गर्नुहोस्।",
   "Verify your Gmail address with Google to choose a new password.": "नयाँ पासवर्ड राख्न आफ्नो Gmail ठेगाना Google बाट पुष्टि गर्नुहोस्।",
-  "Verify with Google": "Google बाट पुष्टि गर्नुहोस्"
+  "Verify with Google": "Google बाट पुष्टि गर्नुहोस्",
+  "Verify your account again and choose a different password.": "आफ्नो खाता फेरि पुष्टि गरेर फरक पासवर्ड छान्नुहोस्।",
+  "Choose a new password for the account you selected with Google.": "Google मा छान्नुभएको खाताका लागि नयाँ पासवर्ड राख्नुहोस्।",
+  "Use your existing account. Choosing a new Google account can create a profile.": "आफ्नै पुरानो खाता प्रयोग गर्नुहोस्। नयाँ Google खाता छान्दा नयाँ प्रोफाइल बन्न सक्छ।",
+  "Use an email code instead": "इमेलमा कोड प्राप्त गर्नुहोस्"
 }
