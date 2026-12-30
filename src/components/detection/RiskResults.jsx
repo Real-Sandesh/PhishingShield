@@ -59,23 +59,18 @@ export default function RiskResults({ result, reset, lesson }) {
   const checks = network?.checks || localChecks(result)
   const highlights = checks.filter((c) => c.scoreImpact > 0).slice(0, 3)
   const t = network?.telemetry || parsed?.telemetry
-  const text = [
-    'PhishingShield · ' + labels[type] + ' report',
-    verdicts[level] + ' (' + score + '/100)',
-    network ? 'Live inspection' : 'Local inspection',
-    ...checks.map(
-      (c) =>
-        c.category +
-        ' / ' +
-        c.signal +
-        ' (+' +
-        c.scoreImpact +
-        ') — ' +
-        c.explanation.replace(/ Seen on .+\.$/, ''),
-    ),
-    advice,
-    'This score cannot guarantee safety.',
-  ].join('\n')
+  const recommendation = tr(level === 'Low'
+    ? 'Verify the sender independently before entering sensitive information.'
+    : advice)
+  const lines = [
+    tr(labels[type]) + ' · ' + tr('report'),
+    tr(verdicts[level]) + ' · ' + score + '/100',
+    tr(network ? 'Live inspection' : 'Local scan') + ' · ' + new Date(result.time).toISOString(),
+    tr('What to do next') + ' — ' + recommendation,
+    ...checks.map(c => tr(c.signal) + ' (+' + c.scoreImpact + ') — ' + tr(c.explanation.replace(/ Seen on .+\.$/, ''))),
+    tr('This score cannot guarantee safety.'),
+  ]
+  const text = ['PhishingShield', ...lines].join('\n')
   function exportReport() {
     const findings = checks.map((c) => ({
       ...c,
@@ -170,21 +165,10 @@ export default function RiskResults({ result, reset, lesson }) {
         </div>
         <p className="riskAdvice">
           <strong>{tr('What to do next')}</strong>
-          {tr(
-            level === 'Low'
-              ? 'Verify the sender independently before entering sensitive information.'
-              : advice,
-          )}
+          {recommendation}
         </p>
         <div className="report-actions">
-          <PdfButton lines={[
-            tr(labels[type]) + ' · ' + tr('report'),
-            tr(verdicts[level]) + ' · ' + score + '/100',
-            new Date(result.time).toISOString(),
-            tr('What to do next') + ' — ' + tr(level === 'Low' ? 'Verify the sender independently before entering sensitive information.' : advice),
-            ...checks.map(c => tr(c.signal) + ' (+' + c.scoreImpact + ') — ' + tr(c.explanation.replace(/ Seen on .+\.$/, ''))),
-            tr('This score cannot guarantee safety.'),
-          ]} />
+          <PdfButton lines={lines} />
           {reset && (
             <button className="primary" onClick={reset}>
               <ScanLine size={17} aria-hidden="true" />

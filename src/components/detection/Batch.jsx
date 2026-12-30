@@ -8,20 +8,24 @@ export default function Batch() {
   const [rows, setRows] = useState([])
   const [error, setError] = useState('')
   const [sort, setSort] = useState(false)
+  function edit(value) {
+    setError('')
+    setInput(value)
+  }
   function run(e) {
     e.preventDefault()
     const urls = input
       .split(/\r?\n/)
-      .map((x) => x.trim())
-      .filter(Boolean)
+      .map((x, i) => ({ url: x.trim(), line: i + 1 }))
+      .filter(row => row.url)
     if (urls.length < 1 || urls.length > 25 || input.length > 102400)
       return setError('Paste between 1 and 25 URLs, one per line.')
     setRows(
-      urls.map((url, i) => {
+      urls.map(({ url, line }) => {
         try {
-          return { ...analyze('url', url), line: i + 1 }
+          return { ...analyze('url', url), line }
         } catch {
-          return { line: i + 1, error: true, score: -1 }
+          return { line, error: true, score: -1 }
         }
       }),
     )
@@ -44,7 +48,7 @@ export default function Batch() {
             autoComplete="off"
             placeholder={[urlSamples['Nepal Rastra Bank'], urlSamples['Google Help']].join('\n')}
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => edit(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) run(e)
             }}
@@ -57,7 +61,7 @@ export default function Batch() {
           <div className="actions">
             <button
               type="button"
-              onClick={() => setInput(Object.values(urlSamples).join('\n'))}
+              onClick={() => edit(Object.values(urlSamples).join('\n'))}
             >
               {tr('Load examples')}
             </button>

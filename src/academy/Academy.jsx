@@ -2,7 +2,7 @@ import { Roadmap } from './Insights'
 import versions from './lessonTranslations.json'
 import { getLanguage, tr } from '../i18n'
 import { useState } from 'react'
-import { Link, NavLink, useParams, Navigate } from 'react-router-dom'
+import { Link, NavLink, useParams, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   BookOpen,
   CheckCircle2,
@@ -21,7 +21,7 @@ import {
   Fish,
   FlaskConical,
 } from 'lucide-react'
-import { catalog, findItem, lessonQuiz, summarize, total } from './progress'
+import { catalog, quizRevision, findItem, lessonQuiz, summarize, total } from './progress'
 
 const icons = {
   Fish,
@@ -38,11 +38,18 @@ const tabs = [
   ['quizzes', 'Quizzes', GraduationCap],
   ['scenarios', 'Scenarios', MessagesSquare],
 ]
-export default function Academy({ rows, record, recordQuiz }) {
+export default function Academy({ rows, record, recordQuiz, epoch }) {
   const { kind, id } = useParams()
   const { complete, draft, done, percent, target } = summarize(rows)
-  const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState('')
+  const location = useLocation()
+  const navigate = useNavigate()
+  const state = location.state?.academy
+  const view = state?.kind === kind ? state : { kind, search: '', filter: '' }
+  const { search, filter } = view
+  function change(patch) {
+    navigate(location.pathname, { replace: true, state: { academy: { ...view, ...patch } } })
+  }
+  const back = state || view
   const group = tabs.find(([key]) => key === kind)
   if (!group) return <Navigate to="/academy" replace />
   const [, name, Symbol] = group
@@ -51,25 +58,28 @@ export default function Academy({ rows, record, recordQuiz }) {
   if (item)
     return (
       <div className="reader">
-        <Link className="inline" to={'/academy/' + kind}>
+        <Link className="inline" to={'/academy/' + back.kind} state={{ academy: back }}>
           <ArrowLeft size={16} />
-          {tr('All')} {tr(name.toLowerCase())}
+          {tr('All')} {tr(back.kind)}
         </Link>
         {kind === 'lessons' ? (
-          <Lesson item={item} finished={complete(kind, id)} attempt={draft(kind, id)} />
+          <Lesson back={back} item={item} finished={complete(kind, id)} attempt={draft(kind, id)} />
         ) : (
-          <Challenge {...{ item, kind, record, recordQuiz }} attempt={draft(kind, id)} />
+          <Challenge {...{ item, kind, record, recordQuiz, epoch, back }} revision={quizRevision(rows, id)} attempt={draft(kind, id)} />
         )}
       </div>
     )
-  function status(id) {
-    if (draft(kind, id)) return 'progress'
-    return complete(kind, id) ? 'done' : 'todo'
+  function matches(id) {
+    if (filter === 'progress') return !!draft(kind, id)
+    if (filter === 'done') return complete(kind, id)
+    if (filter === 'todo') return !complete(kind, id) && !draft(kind, id)
+    return true
   }
+  const summary = x => x.description || (x.context ? x.context.split('. ')[0] + '.' : '')
   const list = catalog[kind].filter(
     (x) =>
-      (!filter || status(x.id) === filter) &&
-      [x.title, x.description, x.level, tr(x.title), tr(x.description), tr(x.level)]
+      matches(x.id) &&
+      [x.title, summary(x), x.context, x.level].filter(Boolean).flatMap(text => [text, tr(text)])
         .join(' ')
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
@@ -116,9 +126,9 @@ export default function Academy({ rows, record, recordQuiz }) {
           placeholder={tr('Search ' + name.toLowerCase())}
           aria-label={tr('Search ' + name.toLowerCase())}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => change({ search: e.target.value })}
         />
-        <select aria-label={tr('Completion')} value={filter} onChange={(e) => setFilter(e.target.value)}>
+        <select aria-label={tr('Completion')} value={filter} onChange={(e) => change({ filter: e.target.value })}>
           <option value="">{tr('All activities')}</option>
           <option value="todo">{tr('To do')}</option>
           {kind !== 'scenarios' && <option value="progress">{tr('In progress')}</option>}
@@ -136,12 +146,13 @@ export default function Academy({ rows, record, recordQuiz }) {
             <Link
               key={x.id}
               className="tile"
+              state={{ academy: view }}
               to={attempt ? '/academy/quizzes/' + attempt.id : '/academy/' + kind + '/' + x.id}
             >
               <div className="row">
                 <Icon size={17} />
                 {attempt ? (
-                  <span className="quizProgress">{tr('In progress')} · {attempt.answers.length}/{attempt.max}</span>
+                  <span className="quizProgress">{finished && tr('Completed') + ' · '}{tr('In progress')} · {attempt.answers.length}/{attempt.max}</span>
                 ) : finished ? (
                   <span className="success">
                     <CheckCircle2 size={16} /> {tr('Completed')}
@@ -156,7 +167,7 @@ export default function Academy({ rows, record, recordQuiz }) {
                 <small>{tr(String(catalog[kind].indexOf(x) + 1).padStart(2, '0'))}</small>
                 {tr(x.title)}
               </h2>
-              <p>{tr(x.description || x.context.split('. ')[0] + '.')}</p>
+              <p>{tr(summary(x))}</p>
               <div className="row bottom">
                 {tr(attempt ? 'Resume quiz' : finished ? 'Review' : tried ? 'Try again' : duration || 'Start')}
                 <ArrowRight size={17} />
@@ -169,7 +180,7 @@ export default function Academy({ rows, record, recordQuiz }) {
     </>
   )
 }
-function Lesson({ item, finished, attempt }) {
+function Lesson({ item, finished, attempt, back }) {
   const lesson = getLanguage() === 'ne' ? (versions[item.id] ?? item) : item
   const quiz = lessonQuiz(item.id)
   return (
@@ -212,12 +223,12 @@ function Lesson({ item, finished, attempt }) {
             {tr('Lesson completed')}
           </strong>
         )}
-        <Link className="primary" to={'/academy/quizzes/' + quiz.id}>
+        <Link className="primary" state={{ academy: back }} to={'/academy/quizzes/' + quiz.id}>
           <GraduationCap size={19} aria-hidden="true" />
           {tr(attempt ? 'Resume quiz' : 'Take quiz')}
           {attempt && ' · ' + attempt.answers.length + '/' + attempt.max}
         </Link>
-        <Link className="secondary lessonNext" to="/academy/lessons">
+        <Link className="secondary lessonNext" to="/academy/lessons" state={{ academy: back }}>
           <ArrowLeft size={18} aria-hidden="true" />
           {tr('Back to Academy')}
         </Link>
@@ -235,7 +246,12 @@ function shuffle(questions) {
     return order
   })
 }
-function Challenge({ item, kind, record, recordQuiz, attempt }) {
+function Challenge({ item, kind, record, recordQuiz, attempt, revision, epoch, back }) {
+  const [expected, setExpected] = useState(revision)
+  const [started] = useState(epoch)
+  const [saving, setSaving] = useState(false)
+  const [blocked, setBlocked] = useState(false)
+  const [retry, setRetry] = useState(null)
   const [answers, setAnswers] = useState(() => attempt?.answers ?? [])
   const [index, setIndex] = useState(() => answers.length)
   const quiz = kind === 'quizzes'
@@ -255,13 +271,26 @@ function Challenge({ item, kind, record, recordQuiz, attempt }) {
   const answered = choice !== undefined
   const last = index === questions.length - 1
   const score = answers.filter((answer, i) => answer === questions[i].correctAnswer).length
-  function choose(i) {
-    if (answered) return
+  async function choose(i) {
+    if (answered || saving) return
     const nextAnswers = [...answers, i]
+    if (!practice) {
+      setSaving(true)
+      const result = quiz ? await recordQuiz(item, nextAnswers, expected)
+        : await record(kind, item.id, Number(i === q.correctAnswer), questions.length)
+      setSaving(false)
+      if (result.status === 'conflict') return setBlocked(true)
+      if (result.status === 'failed') return setRetry(i)
+      setExpected(result.revision)
+      setRetry(null)
+    }
     setAnswers(nextAnswers)
-    if (practice) return
-    if (quiz) recordQuiz(item, nextAnswers)
-    else if (last) record(kind, item.id, Number(i === q.correctAnswer), questions.length)
+  }
+  if (blocked || started !== epoch || (quiz && !practice && expected !== revision && !saving && expected !== undefined)) {
+    return <section className="panel">
+      <p role="alert">{tr('Progress changed in another tab. Reload to continue from the saved attempt.')}</p>
+      <button className="primary" onClick={() => window.location.reload()}>{tr('Reload activity')}</button>
+    </section>
   }
   const next = catalog[kind][catalog[kind].indexOf(item) + 1]
   return (
@@ -290,7 +319,7 @@ function Challenge({ item, kind, record, recordQuiz, attempt }) {
             'option ' + (answered && q.correctAnswer === i ? 'right' : choice === i ? 'wrong' : '')
           }
           key={index + '-' + i}
-          disabled={answered}
+          disabled={answered || saving || retry !== null}
           onClick={() => choose(i)}
         >
           <b>{tr('ABCD'[position])}</b>
@@ -298,6 +327,9 @@ function Challenge({ item, kind, record, recordQuiz, attempt }) {
           {answered && q.correctAnswer === i && <CheckCircle2 size={18} />}
         </button>
       ))}
+      {retry !== null && (
+        <button className="secondary" onClick={() => choose(retry)} disabled={saving}>{tr('Retry saving answer')}</button>
+      )}
       {answered && (
         <section className="panel feedback" role="status">
           <h3>{tr(choice === q.correctAnswer ? 'Correct' : 'Review this answer')}</h3>
@@ -361,7 +393,8 @@ function Challenge({ item, kind, record, recordQuiz, attempt }) {
                 {tr('Try again')}
               </button>
               {quiz ? (
-                <Link className="primary" to="/academy/lessons">
+                <Link className="primary" to="/academy/lessons"
+                  state={{ academy: { ...back, filter: ['progress', 'todo'].includes(back.filter) ? '' : back.filter } }}>
                   <ArrowLeft size={16} /> {tr('Back to Academy')}
                 </Link>
               ) : next ? (

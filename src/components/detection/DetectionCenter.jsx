@@ -1,13 +1,15 @@
-import { tr } from '../../i18n'
+import { withAccountLock } from '../../accountLock'
+import { labels } from './riskSummary'
+import { getLanguage, tr } from '../../i18n'
 import { useRef, useState, useEffect } from 'react'
-import { readHistory } from './history'
+import { historyState, reportKey } from './history'
 import { changeReports } from '../../activityHistory'
 import { analyze } from './analysisEngine'
 import AnalysisForm from './AnalysisForm'
 import RiskResults from './RiskResults'
 
 export default function DetectionCenter({ owner, type = 'url', qr = false, isPrivate = false }) {
-  const history = readHistory(owner)
+  const { rows: history, damaged } = historyState(owner)
   const [result, setResult] = useState(null)
   const [storageError, setStorageError] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -81,21 +83,30 @@ export default function DetectionCenter({ owner, type = 'url', qr = false, isPri
     }
     if (owner && !isPrivate && !live) {
       const { time, findings, score, level } = local
-      setStorageError(!changeReports(owner, { type, time, findings, score, level }))
+      try {
+        setBusy(true)
+        const saved = await withAccountLock(owner, () => changeReports(owner, { type, time, findings, score, level }))
+        setStorageError(!saved)
+      } catch { setStorageError(true) }
+      finally { setBusy(false) }
     }
     setResult(type === 'url' ? next : { ...next, message: value })
   }
   return (
     <>
       <AnalysisForm
-        {...{ type, qr, inspect, busy, isPrivate, history, show: setResult }}
+        {...{ type, qr, inspect, busy, isPrivate, history, show: item => setResult({ ...item, saved: true }) }}
         hasResult={!!result}
         cancel={() => current.current?.abort()}
         invalidate={() => setResult(null)}
       />
+      {damaged && !isPrivate && <p role="alert">{tr('Some saved reports could not be read.')}</p>}
       {storageError && <p role="alert">{tr('Could not change the history on this device.')}</p>}
       {result && (
         <div ref={report} tabIndex={-1} className="report-anchor">
+          {result.saved && (
+            <h2>{tr('Saved report')} · {tr(labels[result.type])} · {new Date(result.time).toLocaleString(getLanguage())}</h2>
+          )}
           <RiskResults
             reset={() => {
               setResult(null)
@@ -103,7 +114,7 @@ export default function DetectionCenter({ owner, type = 'url', qr = false, isPri
               input?.focus()
               input?.select()
             }}
-            key={result.time}
+            key={reportKey(result)}
             result={result}
           />
         </div>

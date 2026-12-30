@@ -47,6 +47,7 @@ dist-ssr
 .npmrc
 *.db*
 *.sql
+!/server/academy-progress.sql
 *.zip
 *credentials*.json
 client_secret*.json

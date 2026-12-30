@@ -2,7 +2,7 @@ import { useAccount } from './useAccount'
 import { Language, AccountLink } from './AccountControls'
 import { tr, setLanguage, getLanguage, languageKey } from './i18n'
 import { BrowserRouter, Link, NavLink, Routes, Route, useLocation, Navigate } from 'react-router-dom'
-import { useState, useEffect, lazy, Suspense, Fragment } from 'react'
+import { useState, useEffect, useRef, lazy, Suspense, Fragment } from 'react'
 import {
   Sun,
   Moon,
@@ -23,7 +23,8 @@ import {
 const DetectionCenter = lazy(() => import('./components/DetectionCenter'))
 import { hiddenKey, totalsKey, historyKey, privateDefault } from './components/detection/storage'
 import Commands from './Commands'
-import { loadProgress, progressKey, saveAnswer } from './academy/progress'
+import { withAccountLock } from './accountLock'
+import { quizRevision, loadProgress, progressKey, saveAnswer } from './academy/progress'
 const activity = (name) => lazy(async () => ({default:(await import('./Activity'))[name]}))
 const Dashboard=activity('Dashboard')
 const History=activity('History')
@@ -116,7 +117,13 @@ function Workspace({ auth, owner }) {
     system.addEventListener('change', change)
     return () => system.removeEventListener('change', change)
   }, [])
-  const [warning, setWarning] = useState('')
+  const [failedKeys, setFailedKeys] = useState([])
+  const generation = useRef(0)
+  const [epoch, setEpoch] = useState(0)
+  function invalidateAttempts() {
+    generation.current++
+    setEpoch(generation.current)
+  }
 
   const [rows, setRows] = useState(() => loadProgress(owner))
   const [progressOwner, setProgressOwner] = useState(owner)
@@ -128,7 +135,10 @@ function Workspace({ auth, owner }) {
   useEffect(() => {
     function sync(e) {
       if (!e.key || e.key === languageKey) updateLanguage(setLanguage(e.newValue))
-      if (!e.key || e.key === progressKey(owner)) setRows(loadProgress(owner))
+      if (!e.key || e.key === progressKey(owner)) {
+        if (!e.newValue || e.newValue === '[]') invalidateAttempts()
+        setRows(loadProgress(owner))
+      }
       if (!e.key || e.key === 'phishingshield.private') setPrivate(privateDefault())
       if (!e.key || e.key === themeKey) setAppearance(themeOrDefault(e.newValue))
       if (!e.key || [historyKey(owner),hiddenKey(owner),totalsKey(owner)].includes(e.key)) refresh((n) => n + 1)
@@ -140,24 +150,59 @@ function Workspace({ auth, owner }) {
     try {
       if (value === null) localStorage.removeItem(key)
       else localStorage.setItem(key, value)
-      setWarning('')
+      setFailedKeys(keys => keys.filter(k => k !== key))
       return true
     } catch {
-      setWarning('Storage unavailable. Changes may only last in this tab.')
+      setFailedKeys(keys => keys.includes(key) ? keys : [...keys, key])
       return false
     }
   }
-  function update(value) {
-    if (!owner) return
-    const next = typeof value === 'function' ? value(loadProgress(owner)) : value
-    save(progressKey(owner), next.length ? JSON.stringify(next) : null)
-    setRows(next)
+  async function update(transform) {
+    if (!owner) return 'guest'
+    const key = progressKey(owner)
+    try {
+      return await withAccountLock(owner, () => {
+        if (epoch !== generation.current) return 'conflict'
+        const current = loadProgress(owner, true)
+        const next = transform(current)
+        if (!next) {
+          setRows(current)
+          return 'conflict'
+        }
+        if (!save(key, JSON.stringify(next))) return 'failed'
+        setRows(next)
+        return 'saved'
+      })
+    } catch {
+      setFailedKeys(keys => keys.includes(key) ? keys : [...keys, key])
+      return 'failed'
+    }
   }
-  function recordQuiz(quiz, answers) {
-    update(saveAnswer(rows, quiz, answers, Date.now()))
+  async function resetProgress() {
+    invalidateAttempts()
+    return withAccountLock(owner, () => {
+      const key = progressKey(owner)
+      // Notify other tabs even when a reset starts with no saved answers.
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, '[]')
+      if (!save(key, null)) throw Error()
+      setRows([])
+      localStorage.removeItem(hiddenKey(owner))
+    })
   }
-  function record(kind, id, score = 0, max = 0) {
-    update([{ kind, id, score, max, time: Date.now() }, ...rows])
+  async function recordQuiz(quiz, answers, expected) {
+    let revision
+    const status = await update(current => {
+      if (quizRevision(current, quiz.id) !== expected) return null
+      const previous = current.find(r => r.kind === 'quizzes' && r.id === quiz.id)
+      const next = saveAnswer(current, quiz, answers, Math.max(Date.now(), (previous?.time || 0) + 1))
+      revision = quizRevision(next, quiz.id)
+      return next
+    })
+    return { status, revision }
+  }
+  async function record(kind, id, score = 0, max = 0) {
+    const status = await update(current => [{ kind, id, score, max, time: Date.now() }, ...current])
+    return { status }
   }
   function changePrivacy() {
     save('phishingshield.private', String(!isPrivate))
@@ -211,7 +256,7 @@ function Workspace({ auth, owner }) {
       <i />
     </button>
   )
-  const notes = <Handbook {...{ isPrivate, changePrivacy }} />
+  const notes = <Handbook />
   return (
     <div className={'site ' + (light ? 'light' : 'dark')}>
       <a className="skip" href="#main">
@@ -250,13 +295,11 @@ function Workspace({ auth, owner }) {
             <Link className="mobileSettings" to="/settings" onClick={() => setOpen(false)}>
               {tr('Settings')}
             </Link>
-            {showScanTools && !scanner && privacyControl}
             <div className="mobileLanguage">{languageControl}</div>
           </nav>
           <div className="controls">
             <Commands
               tools={tools}
-              changePrivacy={changePrivacy}
               theme={theme}
               closeMenu={() => setOpen(false)}
             />
@@ -270,7 +313,6 @@ function Workspace({ auth, owner }) {
             <Link className="icon-button gear" aria-label={tr('Settings')} to="/settings">
               <Settings />
             </Link>
-            {showScanTools && privacyControl}
             <div className="headerAuth">
               {languageControl}
               <AccountLink user={user} close={() => setOpen(false)} />
@@ -294,7 +336,9 @@ function Workspace({ auth, owner }) {
         className={'wrap ' + (home ? 'workspace landing' : scanner ? 'workspace' : 'inner')}
       >
         {academy && auth.account?.offline && <p role="status">{tr('Offline or signed out. Progress will not be saved.')}</p>}
-        {warning && <p role="alert">{tr(warning)}</p>}
+        {academy && auth.account && !auth.account.offline && !owner && <p role="status">{tr('Guest practice · Sign in to save your progress.')}</p>}
+        {user && auth.refreshFailed && <p role="status">{tr('Session refresh failed. Reconnect to verify your account.')}</p>}
+        {failedKeys.length > 0 && <p role="alert">{tr('Storage unavailable. Changes may only last in this tab.')}</p>}
         {scanner && (
           <div className="prompt">
             <img className="scanMark" alt="" src="/phishingshield.svg" width="72" height="78" />
@@ -340,8 +384,8 @@ function Workspace({ auth, owner }) {
             <Route
               path="/academy/:kind/:id?"
               element={
-                auth.account || !pathname.startsWith('/academy/quizzes/') ? (
-                  <Academy key={pathname} {...{ rows, record, recordQuiz }} />
+                auth.account || !/^\/academy\/(quizzes|scenarios)\//.test(pathname) ? (
+                  <Academy key={pathname} {...{ rows, record, recordQuiz, epoch }} />
                 ) : (
                   <p role="status">{tr('Loading…')}</p>
                 )
@@ -357,7 +401,7 @@ function Workspace({ auth, owner }) {
               element={
                 <Preferences owner={owner} cloudProgress={auth.account?.cloudProgress}
                   languageControl={<Language {...{ language, choose }} />}
-                  {...{ appearance, selectTheme, isPrivate, changePrivacy, update, rows }}
+                  {...{ appearance, selectTheme, update, resetProgress, epoch, rows }}
                 />
               }
             />

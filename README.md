@@ -103,7 +103,7 @@ Follow the learning roadmap or choose a topic. The two Nepal-focused lessons eac
 | Mode | What the app saves |
 | --- | --- |
 | Guest | Browser preferences. Scan history and Academy attempts are temporary. |
-| Signed in | Academy progress, aggregate scan counts, and up to six recent local scan summaries per account in this browser. Summaries contain timestamps, scan types, and finding IDs. They exclude original inputs, batches, and live reports. |
+| Signed in | Academy progress, aggregate scan counts, and up to six recent local scan summaries per account in this browser. Summaries contain local record IDs, timestamps, scan types, and finding IDs. They exclude original inputs, batches, and live reports. |
 | Private mode | Disables live checks and new scan records. Academy progress still saves for signed-in learners. |
 | Optional cloud sync | On Supabase deployments, **Settings → Sync now** merges completed results on demand. Use it on each device. Scan history, message text, and unfinished answers stay local. |
 
@@ -178,6 +178,8 @@ Browser suites use an installed copy of Chrome. Run the server in one terminal a
 | Server | Command | Coverage |
 | --- | --- | --- |
 | `npm run dev` | `npm run test:browser` | Account flows, QR decoding, scanning, Academy, touch controls, and simulations |
+| `npm run dev` | `npm run test:language` | Language switching, persistence, and mobile navigation |
+| `npm run preview` after `npm run build` | `npm run test:reliability` | Competing tabs, delayed session and sync responses, storage failures, filters, and batch validation |
 | `npm run dev` | `npm run test:layouts` | Responsive routes and Academy activities from 320 to 1920 pixels |
 | `npm run dev` | `npm run test:report` | Example selection, local-only scans, report layout, and accessibility |
 | `npm run dev` | `npm run test:accessibility` | Academy workflows, responsive checks, and axe audits on mobile and desktop |
@@ -207,6 +209,9 @@ The default [Vercel configuration](vercel.json) routes authentication to [the Su
 | `SUPABASE_URL` | Project URL from Supabase Connect |
 | `SUPABASE_PUBLISHABLE_KEY` | Publishable key beginning with `sb_publishable_` |
 | `SUPABASE_GOOGLE_ENABLED` | `true` only when Google sign-in is configured |
+| `SUPABASE_ATOMIC_PROGRESS` | Set to `true` after applying the Academy migration below |
+
+**Concurrent sync on multiple devices.** Pause sync traffic, back up the database and run [the one-time migration](server/academy-progress.sql) as a project administrator in the Supabase SQL editor. It copies existing results to an account-scoped table. Enable `SUPABASE_ATOMIC_PROGRESS=true` on every instance, redeploy and retire old instances before resuming sync. Verify with two devices and a test account. The first successful sync or cloud removal clears that user's old metadata copy. Keep the flag enabled afterward, since older deployments cannot read the new table. Without the migration, metadata writes are serialized only within one running server process.
 
 Use the publishable key. Keep service-role keys and database passwords out of the app. Session tokens use secure HTTP-only cookies. Supabase manages session lifetimes. Profiles and optional Academy results use Auth metadata without public tables.
 

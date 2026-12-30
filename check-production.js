@@ -5,10 +5,13 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { createHandler } from './server/handler.js'
 import { createAuth } from './server/auth.js'
-import unavailable from './api/unavailable.js'
+import { lessonQuiz } from './src/academy/progress.js'
 
 // Use the project's preview proxy with a disposable backend, never the developer's DB.
-let handle = unavailable
+let handle = (_req, res) => {
+  res.writeHead(503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+  res.end(JSON.stringify({ error: 'unavailable' }))
+}
 const api = createServer((req, res) => handle(req, res))
 api.listen(0, '127.0.0.1')
 await once(api, 'listening')
@@ -65,7 +68,15 @@ try {
     assert.match(response.headers()['content-security-policy'], /frame-ancestors 'none'/)
     await page.locator('main h1').first().waitFor()
     if (path === '/academy/lessons/fake-websites') {
-      await button('Mark complete').click()
+      await page.getByRole('link', { name: 'Take quiz' }).click()
+      const quiz = lessonQuiz('fake-websites')
+      for (const [index, question] of quiz.questions.entries()) {
+        await page.locator('.question').filter({ hasText: question.question }).waitFor()
+        await page.locator('.option').first().click()
+        if (index + 1 < quiz.questions.length) await button('Next question').click()
+      }
+      await page.getByText(/Final score/).waitFor()
+      await page.getByRole('link', { name: 'Review lesson' }).click()
       await page.getByText('Lesson completed').waitFor()
     }
     if (path === '/scanner') {

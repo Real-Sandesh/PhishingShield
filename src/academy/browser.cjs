@@ -47,6 +47,9 @@ const base = process.env.DETECTION_URL || 'http://localhost:5174'
             .map((x) => x.className.toString()),
         )
         if (overflow.length) errors.push([width, route, overflow])
+        const scanner = ['/', '/scanner', '/detection', '/sms', '/email', '/qr', '/batch'].includes(route)
+        assert.equal(await page.locator('header .privacy').count(), 0, route)
+        assert.equal(await page.getByRole('switch', { name: 'Private mode' }).count(), Number(scanner), route)
         if ((width === 1440 || width === 375) && ['/', '/academy/lessons', '/dashboard'].includes(route))
           await page.screenshot({
             path: process.env.TEMP + '/merged' + route.split('/').pop() + width + '.png',
@@ -120,7 +123,7 @@ const base = process.env.DETECTION_URL || 'http://localhost:5174'
     await click('Actions for URL scan')
     await click('Delete URL scan')
     await page.reload()
-    await page.getByText(/1 of 1 record/).waitFor()
+    await page.getByText('1 of 1 record', { exact: true }).waitFor()
     await page.goto(base + '/settings')
     const [download] = await Promise.all([page.waitForEvent('download'), click('Export JSON')])
     const data = JSON.parse(require('node:fs').readFileSync(await download.path(), 'utf8'))
@@ -129,7 +132,11 @@ const base = process.env.DETECTION_URL || 'http://localhost:5174'
     assert.equal(data.academy.some(item => item.id === 'fake-job-offer'), true)
     assert.equal(data.scans.length, 0)
     await click('Reset progress')
-    await click('Turn on')
+    await page.getByText('Academy progress reset.').waitFor()
+    await page.goto(base + '/scanner')
+    const privacy = page.getByRole('switch', { name: 'Private mode' })
+    await privacy.click()
+    assert.equal(await privacy.getAttribute('aria-checked'), 'true')
     // A non-perfect score still completes the topic, but a partial attempt never does.
     await page.goto(base + '/academy/lessons/intro-phishing')
     await page.getByText('Take quiz').click()
@@ -190,6 +197,10 @@ const base = process.env.DETECTION_URL || 'http://localhost:5174'
     await page.getByText('Page 1 of 2').waitFor()
     await click('Next')
     assert.equal(await page.locator('.records tbody tr').count(), 2)
+    await page.locator('.records tbody tr').first().locator('.rowActions button').click()
+    await page.locator('.records tbody tr').first().locator('.rowActions .error').click()
+    await page.getByText('Page 2 of 2').waitFor()
+    await page.waitForFunction(() => document.querySelectorAll('.records tbody tr').length === 1)
     await page.getByLabel('Sort history').selectOption('old')
     await page.getByText('Page 1 of 2').waitFor()
     assert.equal(await page.locator('.records tbody td:nth-child(2)').first().textContent(), '3/3')

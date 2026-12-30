@@ -1308,5 +1308,18 @@
   "Future deposits are protected": "पछिका धरौटी सुरक्षित छन्",
   "The employer has been verified": "रोजगारदाता प्रमाणित भइसकेका छन्",
   "A small payout can build trust before a larger request. Do not deposit money to unlock tasks.": "ठूलो रकम माग्नुअघि सानो भुक्तानीले विश्वास जगाउन सक्छ। काम खोल्न धरौटी नदिनुहोस्।",
-  "Choosing a URL fills the scanner. No site opens. The .test addresses are fictional.": "यूआरएल छान्दा स्क्यानरमा भरिन्छ। कुनै साइट खुल्दैन। .test ठेगानाहरू काल्पनिक हुन्।"
+  "Choosing a URL fills the scanner. No site opens. The .test addresses are fictional.": "यूआरएल छान्दा स्क्यानरमा भरिन्छ। कुनै साइट खुल्दैन। .test ठेगानाहरू काल्पनिक हुन्।",
+  "day": "दिन",
+  "record": "रेकर्ड",
+  "Guest practice · Sign in to save your progress.": "अतिथि अभ्यास · प्रगति सुरक्षित गर्न साइन इन गर्नुहोस्।",
+  "Session refresh failed. Reconnect to verify your account.": "सत्र अद्यावधिक भएन। खाता पुष्टि गर्न फेरि जडान गर्नुहोस्।",
+  "Could not save synced results locally. Retry sync.": "नतिजा यस उपकरणमा सुरक्षित भएन। फेरि सिङ्क गर्नुहोस्।",
+  "Progress changed. Retry sync.": "प्रगति फेरिएको छ। फेरि सिङ्क गर्नुहोस्।",
+  "Progress changed in another tab. Reload to continue from the saved attempt.": "अर्को ट्याबमा प्रगति फेरिएको छ। सुरक्षित प्रयासबाट जारी राख्न पुनः लोड गर्नुहोस्।",
+  "Reload activity": "गतिविधि फेरि लोड गर्नुहोस्",
+  "Retry saving answer": "उत्तर फेरि सुरक्षित गर्नुहोस्",
+  "Some saved reports could not be read.": "केही सुरक्षित रिपोर्टहरू पढ्न सकिएन।",
+  "Saved report": "सुरक्षित रिपोर्ट",
+  "Academy entries were hidden. Scan reports remain. Retry clearing scans.": "एकेडेमीका प्रविष्टिहरू लुकाइए। स्क्यान रिपोर्टहरू बाँकी छन्। फेरि हटाउने प्रयास गर्नुहोस्।",
+  "Live inspection": "प्रत्यक्ष जाँच"
 }

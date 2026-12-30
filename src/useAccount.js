@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 
 export function useAccount() {
   const [account, set] = useState(null)
+  const [refreshFailed, setRefreshFailed] = useState(false)
   const [error, setError] = useState(false)
   const current = useRef(null)
   const pending = useRef(false)
@@ -20,13 +21,27 @@ export function useAccount() {
         cache: 'no-store',
         redirect: 'error',
       })
+      if (response.status === 401 || response.status === 403) {
+        if (!controller.signal.aborted) {
+          setRefreshFailed(false)
+          set({ offline: true })
+        }
+        return
+      }
       if (!response.ok) throw Error()
       const data = await response.json()
       if (!data || typeof data.configured !== 'boolean' ||
           (data.user !== null && (!data.user?.name || !data.storageId))) throw Error()
-      if (!controller.signal.aborted) set(data)
+      if (!controller.signal.aborted) {
+        setRefreshFailed(false)
+        set(data)
+      }
     } catch {
-      if (!controller.signal.aborted) set({ offline: true })
+      if (!controller.signal.aborted) {
+        setRefreshFailed(true)
+        // A transient focus refresh failure is not a confirmed sign-out.
+        set(previous => previous?.user ? previous : { offline: true })
+      }
     } finally {
       if (current.current === controller) current.current = null
     }
@@ -84,6 +99,7 @@ export function useAccount() {
         if (data.error === 'signedOut') set({ user: null, configured: account?.configured, emailAuth: account?.emailAuth })
         return data.error || 'unavailable'
       }
+      setRefreshFailed(false)
       set(data)
       if (action !== 'profile' && window.BroadcastChannel) {
         const channel = new BroadcastChannel('phishingshield.auth')
@@ -104,5 +120,5 @@ export function useAccount() {
   async function logout() {
     if (await submit('logout')) setError(true)
   }
-  return { account, error, logout, submit, load }
+  return { account, refreshFailed, error, logout, submit, load }
 }

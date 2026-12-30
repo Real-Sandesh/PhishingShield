@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 ;(async () => {
   const { createApi } = await import('./server/index.js')
   const { createAuth } = await import('./server/auth.js')
-  const base = 'http://localhost:5174'
+  const base = process.env.DETECTION_URL || 'http://localhost:5174'
   const api = createApi(
     undefined,
     createAuth({

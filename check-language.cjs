@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
   const browser = await chromium.launch({ channel: 'chrome' })
   try {
     const page = await browser.newPage({
-      baseURL: 'http://localhost:5174',
+      baseURL: process.env.DETECTION_URL || 'http://localhost:5174',
       viewport: { width: 1280, height: 820 },
     })
     page.setDefaultTimeout(5500)
@@ -14,7 +14,7 @@ const assert = require('node:assert/strict')
     await page.locator('h1').waitFor()
     assert.equal(await page.locator('html').getAttribute('lang'), 'en')
     await page.locator('form input[placeholder]').first().fill('https://example.org')
-    await page.locator('.desktopAuth select').selectOption('ne')
+    await page.locator('.headerAuth select').selectOption('ne')
     assert.equal(
       await page.locator('form input[placeholder]').first().inputValue(),
       'https://example.org',
@@ -22,7 +22,7 @@ const assert = require('node:assert/strict')
     await page.locator('form .primary').click()
     await page.locator('.verdict').waitFor()
     console.log(await page.locator('.verdict').innerText())
-    await page.locator('.desktopAuth a').click()
+    await page.locator('.headerAuth a').click()
     await page.locator('.authCard').waitFor()
     assert.deepEqual(
       await page.locator('.authCard option').evaluateAll((opts) => opts.map((o) => o.value)),
@@ -31,7 +31,7 @@ const assert = require('node:assert/strict')
     await page.reload()
     await page.locator('.authCard').waitFor()
     assert.equal(await page.locator('html').getAttribute('lang'), 'ne')
-    await page.locator('.authCard a.inline').click()
+    await page.locator('.authCard a[href="/"]').click()
     await page.locator('.tabs').waitFor()
     await page.locator('.controls button:has(.lucide-moon)').click()
     await page.locator('.site.dark').waitFor()
@@ -71,8 +71,8 @@ const assert = require('node:assert/strict')
       }
     }
     await page.locator('button.menu').click()
-    await page.locator('.mobileAuth select').selectOption('en')
-    await page.locator('.mobileAuth a').click()
+    await page.locator('.mobileLanguage select').selectOption('en')
+    await page.locator('.headerAuth a').click()
     await page.locator('.authCard').waitFor()
     assert.equal(await page.locator('h1').innerText(), 'Sign in')
     await page.evaluate(() => localStorage.setItem('phishingshield.language', 'hi'))

@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { tr, getLanguage } from '../i18n'
-import { catalog, findItem, lessonQuiz, total } from './progress'
+import { catalog, learningDay, findItem, lessonQuiz, total } from './progress'
 import PdfButton from '../PdfButton'
 
 export function Roadmap({ complete, draft }) {
@@ -29,20 +29,32 @@ export function Roadmap({ complete, draft }) {
   </details>
 }
 
-function day(time) {
-  const date = new Date(time)
-  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000
-}
-
 export function Insights({ rows, warnings, user, done }) {
-  const [now] = useState(() => new Date())
-  const today = day(now)
+  const [now, setNow] = useState(() => new Date())
+  const today = learningDay(now)
+  useEffect(() => {
+    let timer
+    function refresh() {
+      clearTimeout(timer)
+      const current = new Date()
+      setNow(current)
+      const midnight = new Date(current)
+      midnight.setHours(24, 0, 0, 0)
+      timer = setTimeout(refresh, midnight - current + 50)
+    }
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [])
   const days = new Map()
   const topics = new Map()
   const quizzes = rows.filter(r => r.kind === 'quizzes' && !r.answers).sort((a,b) => b.time-a.time)
   for (const r of rows) {
-    const d = day(r.time)
-    days.set(d,(days.get(d)||0)+1)
+    for (const d of new Set([r.time, ...(r.prior || [])].map(learningDay)))
+      days.set(d,(days.get(d)||0)+1)
   }
   for (const r of quizzes) if (!topics.has(r.id)) topics.set(r.id,r)
   const recent = quizzes.slice(0,4)
@@ -66,12 +78,12 @@ export function Insights({ rows, warnings, user, done }) {
     {rows.length > 0 && <div className="insightGrid">
       <section>
         <h2>{tr('Last 7 days')}</h2>
-        <p>{tr('Learning streak')} · {streak} {tr('days')}</p>
+        <p>{tr('Learning streak')} · {streak} {tr(streak === 1 ? 'day' : 'days')}</p>
         {streak >= 7 && <strong>{tr('Milestone unlocked · 7 days in a row')}</strong>}
         <div className="week">
           {week.map((count,i) => <span key={i}>{count}
             <svg viewBox="0 0 24 54" aria-hidden="true">
-              <rect x="5" y={52-50*count/Math.max(1,...week)} width="14" height={2+50*count/Math.max(1,...week)} rx="2" />
+              {count > 0 && <rect x="5" y={52-50*count/Math.max(1,...week)} width="14" height={2+50*count/Math.max(1,...week)} rx="2" />}
             </svg>
             {fmt.format((today-6+i)*86400000)}
           </span>)}

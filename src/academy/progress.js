@@ -11,27 +11,48 @@ export function findItem(kind, id) {
 }
 export const lessonQuiz = (id) => quizzes.find((quiz) => quiz.lessonId === id)
 
+export function learningDay(time) {
+  const date = new Date(time)
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000
+}
+
+// Keep one timestamp per earlier day of an attempt, even after completion.
+export function preserveDays(attempt, previous) {
+  if (!previous) return attempt
+  const known = new Set([learningDay(attempt.time)])
+  const prior = [...(attempt.prior || []), ...(previous.prior || []), previous.time].filter(time => {
+    const day = learningDay(time)
+    if (known.has(day)) return false
+    known.add(day)
+    return true
+  })
+  return prior.length ? { ...attempt, prior } : attempt
+}
+
+export function quizRevision(rows, id) {
+  const latest = rows.find(row => row.kind === 'quizzes' && row.id === id)
+  return latest ? JSON.stringify([latest.time, latest.answers, latest.score, latest.max]) : ''
+}
+
 // A partial attempt stores original option indices so shuffling never changes the score.
 export function saveAnswer(rows, quiz, answers, time) {
   const max = quiz.questions.length
   const score = answers.filter((answer, i) => answer === quiz.questions[i].correctAnswer).length
   const attempt = { kind: 'quizzes', id: quiz.id, time, score, max }
   if (answers.length < max) attempt.answers = answers
-  return [attempt, ...rows.filter(row => !(row.kind === 'quizzes' && row.id === quiz.id && row.answers))]
+  const previous = rows.find(row => row.kind === 'quizzes' && row.id === quiz.id && row.answers)
+  return [preserveDays(attempt, previous), ...rows.filter(row => !(row.kind === 'quizzes' && row.id === quiz.id && row.answers))]
 }
 
-// These quizzes originally had three questions. Their order and options are unchanged.
-const originalQuizzes = new Set(['phishing-basics', 'email-spotting', 'fake-websites'])
+// Preserve credit on the original scale for all five expanded quizzes.
+const originalQuizzes = new Set(['phishing-basics', 'email-spotting', 'fake-websites', 'qr-nepal-check', 'jobs-nepal-check'])
+export const legacyQuiz = (id, max) => max === 3 && originalQuizzes.has(id)
 
-// Keep credit for both Nepal lessons completed before the 15-question update.
-export const isShortNepalQuiz = (id,max) =>
-  max === 3 && (id === 'qr-nepal-check' || id === 'jobs-nepal-check')
-
-export function loadProgress(owner) {
+export function loadProgress(owner, strict = false) {
   if (!owner) return []
   try {
-    const raw = JSON.parse(localStorage.getItem(progressKey(owner)))
-    if (!Array.isArray(raw)) return []
+    const raw = JSON.parse(localStorage.getItem(progressKey(owner)) ?? '[]')
+    if (!Array.isArray(raw)) throw Error('Invalid Academy storage')
     return raw
       .filter((row) => {
         if (
@@ -45,8 +66,7 @@ export function loadProgress(owner) {
         const item = findItem(row.kind, row.id)
         if (!item) return false
         const max = item.questions?.length ?? (row.kind === 'lessons' ? 0 : 1)
-        const original = row.kind === 'quizzes' && row.max === 3 &&
-          (originalQuizzes.has(row.id) || isShortNepalQuiz(row.id, row.max))
+        const original = row.kind === 'quizzes' && legacyQuiz(row.id, row.max)
         if (row.max !== max && !original) return false
         if ('answers' in row) {
           if (row.kind !== 'quizzes' || !Array.isArray(row.answers) ||
@@ -58,13 +78,17 @@ export function loadProgress(owner) {
         }
         return Number.isInteger(row.score) && row.score >= 0 && row.score <= row.max
       })
-      .map(({ kind, id, time, score, max, answers }) => ({
+      .map(({ kind, id, time, score, max, answers, prior }) => ({
         kind, id, time, score,
         // Keep historical scores on their original scale. Resume drafts on the expanded quiz.
         max: answers ? findItem(kind, id).questions.length : max,
         ...(answers ? { answers } : {}),
+        ...(kind === 'quizzes' && Array.isArray(prior) ? {
+          prior: prior.filter(t => Number.isSafeInteger(t) && t > 0 && t <= 8640000000000000).slice(0, 15),
+        } : {}),
       }))
-  } catch {
+  } catch (err) {
+    if (strict) throw err
     return []
   }
 }
@@ -77,7 +101,7 @@ export function summarize(rows) {
       if (!quiz) continue
       if (row.answers) {
         if (!drafts.has(row.id)) drafts.set(row.id, row)
-      } else if (row.max === quiz.questions.length || isShortNepalQuiz(row.id,row.max)) {
+      } else if (row.max === quiz.questions.length || legacyQuiz(row.id,row.max)) {
         passed.add('quizzes/' + row.id)
         passed.add('lessons/' + quiz.lessonId)
       }

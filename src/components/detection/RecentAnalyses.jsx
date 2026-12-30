@@ -1,5 +1,6 @@
 import { tr } from '../../i18n'
 import { ArrowUpRight } from 'lucide-react'
+import { reportKey } from './history'
 import { labels } from './riskSummary'
 import { modes } from './modes'
 export default function RecentAnalyses({ history, show }) {
@@ -15,7 +16,7 @@ export default function RecentAnalyses({ history, show }) {
         {history.map((item) => {
           const Icon = modes[item.type].Icon
           return (
-            <button key={item.time} className="history-item" onClick={() => show(item)}>
+            <button key={reportKey(item)} className="history-item" onClick={() => show(item)}>
               <span className="sample-icon">
                 <Icon size={17} />
               </span>

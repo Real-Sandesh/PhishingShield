@@ -1,3 +1,4 @@
+import { mergeAtomic, progressStore, syncMetadata } from '../server/academySync.js'
 import { snapshot } from '../src/academy/sync.js'
 import { createHash } from 'node:crypto'
 
@@ -55,7 +56,7 @@ export default async function handler(req, res) {
     const { createServerClient, parseCookieHeader, serializeCookieHeader } = await import('@supabase/ssr')
     const jar = new Map(parseCookieHeader(req.headers.cookie || '').map(c => [c.name, c.value]))
     const changes = new Map()
-    const { auth } = createServerClient(url, key, {
+    const client = createServerClient(url, key, {
       cookieOptions: { name: '__Host-ps-cloud', path: '/', sameSite: 'lax', secure: true, httpOnly: true },
       cookies: {
         encode: 'tokens-only',
@@ -70,6 +71,7 @@ export default async function handler(req, res) {
         },
       },
     })
+    const { auth } = client
     function account(user) {
       const meta = user.user_metadata || {}
       const name = clean(meta.display_name, 60) || clean(meta.full_name, 60) ||
@@ -109,10 +111,14 @@ export default async function handler(req, res) {
         if (owner !== expected) return fail(403,'forbidden')
         if (!Array.isArray(rows) || rows.length > 32 || typeof clear !== 'boolean' ||
             snapshot(rows).length !== rows.length) return fail(400,'invalid')
-        const saved = data.user.user_metadata?.academy_v1
-        const merged = clear ? [] : snapshot([...rows,...(Array.isArray(saved) ? saved : [])])
-        const result = await auth.updateUser({data:{academy_v1:clear ? null : merged}})
-        if (result.error) return fail(503,'unavailable')
+        const atomic = process.env.SUPABASE_ATOMIC_PROGRESS === 'true'
+        const merged = atomic
+          ? await mergeAtomic(progressStore(client, data.user.id), rows, clear)
+          : await syncMetadata(auth, data.user.id, rows, clear)
+        if (atomic && data.user.user_metadata?.academy_v1 != null) {
+          const cleanup = await auth.updateUser({ data: { academy_v1: null } })
+          if (cleanup.error) return fail(503, 'unavailable')
+        }
         return send(200,{owner,rows:merged})
       }
       const { displayName, bio } = await readBody(req)

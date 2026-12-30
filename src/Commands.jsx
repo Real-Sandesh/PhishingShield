@@ -11,11 +11,10 @@ import {
   GraduationCap,
   BookOpen,
   Sun,
-  LockKeyhole,
   ArrowRight,
 } from 'lucide-react'
 
-export default function Commands({ tools, changePrivacy, theme, closeMenu }) {
+export default function Commands({ tools, theme, closeMenu }) {
   const dialog = useRef(null)
   const input = useRef(null)
   const [query, setQuery] = useState('')
@@ -34,7 +33,6 @@ export default function Commands({ tools, changePrivacy, theme, closeMenu }) {
     { title: 'Practice', Icon: GraduationCap, run: () => go('/practice') },
     { title: 'Field guide', Icon: BookOpen, run: () => go('/notes') },
     { title: 'Switch theme', Icon: Sun, run: theme },
-    { title: 'Toggle private mode', Icon: LockKeyhole, run: changePrivacy },
   ].filter((item) => tr(item.title).toLowerCase().includes(query.trim().toLowerCase()))
   function show() {
     setIndex(0)
@@ -73,10 +71,10 @@ export default function Commands({ tools, changePrivacy, theme, closeMenu }) {
     item.run()
   }
   function move(e) {
-    if (!choices.length) return
+    if (!choices.length || e.nativeEvent.isComposing) return
     if (e.key === 'Enter') {
       e.preventDefault()
-      select(choices[index])
+      select(choices[index] || choices[0])
       return
     }
     if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return
@@ -110,6 +108,11 @@ export default function Commands({ tools, changePrivacy, theme, closeMenu }) {
             <Search size={18} />
             <input
               ref={input}
+              role="combobox"
+              aria-expanded="true"
+              aria-autocomplete="list"
+              aria-controls="command-options"
+              aria-activedescendant={choices[index] ? 'command-' + index : undefined}
               value={query}
               onKeyDown={move}
               type="search"
@@ -122,10 +125,13 @@ export default function Commands({ tools, changePrivacy, theme, closeMenu }) {
             />
             <button onClick={() => dialog.current.close()}>{tr('Esc')}</button>
           </div>
-          <section>
+          <section id="command-options" role="listbox" aria-label={tr('Commands')}>
             {choices.map(({ title, Icon }, i) => (
               <button
                 id={'command-' + i}
+                role="option"
+                aria-selected={i === index}
+                tabIndex={-1}
                 key={title}
                 className={i === index ? 'highlight' : ''}
                 onClick={() => select(choices[i])}
@@ -135,8 +141,8 @@ export default function Commands({ tools, changePrivacy, theme, closeMenu }) {
                 <ArrowRight size={15} />
               </button>
             ))}
-            {!choices.length && <p>{tr('No matching action.')}</p>}
           </section>
+          {!choices.length && <p role="status">{tr('No matching action.')}</p>}
           <p>{tr('Ctrl or ⌘ + K to open · / to focus the scanner')}</p>
         </div>
       </dialog>

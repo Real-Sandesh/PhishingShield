@@ -1,4 +1,4 @@
-import { findItem, isShortNepalQuiz } from './progress.js'
+import { findItem, legacyQuiz, preserveDays } from './progress.js'
 
 // Allow only completed course results. Never copy free text, drafts or scanner records.
 export function snapshot(rows) {
@@ -8,7 +8,7 @@ export function snapshot(rows) {
     const {kind,id,time,score,max} = row
     if (kind !== 'quizzes' && kind !== 'scenarios') continue
     const item = findItem(kind,id)
-    if (!item || (max !== (item.questions?.length ?? 1) && !isShortNepalQuiz(id,max))) continue
+    if (!item || (max !== (item.questions?.length ?? 1) && !(kind === 'quizzes' && legacyQuiz(id,max)))) continue
     if (!Number.isSafeInteger(time) || time <= 0 || time > Date.now()+300000 ||
         !Number.isInteger(score) || score < 0 || score > max) continue
     // A later failed scenario does not erase a previous pass.
@@ -20,7 +20,19 @@ export function snapshot(rows) {
   return [...latest.values()]
 }
 export function mergeProgress(rows, remote) {
-  const known = new Set(rows.map(r=>[r.kind,r.id,r.time,r.score,r.max].join('/')))
-  return [...rows,...snapshot(remote).filter(r=>!known.has([r.kind,r.id,r.time,r.score,r.max].join('/')))]
-    .sort((a,b)=>b.time-a.time)
+  const key = r => [r.kind,r.id,r.time,r.score,r.max].join('/')
+  const known = new Set(rows.filter(r => !r.answers).map(key))
+  const merged = [...rows, ...snapshot(remote).filter(r => !known.has(key(r)))]
+    .sort((a,b) => b.time-a.time)
+  const latest = new Map()
+  for (const row of merged) {
+    if (row.kind === 'quizzes' && !row.answers && !latest.has(row.id)) latest.set(row.id, row)
+  }
+  const superseded = new Map()
+  for (const row of merged) {
+    const completion = latest.get(row.id)
+    if (row.answers && completion && completion.time >= row.time) superseded.set(completion, row)
+  }
+  return merged.filter(row => !row.answers || !latest.has(row.id) || latest.get(row.id).time < row.time)
+    .map(row => preserveDays(row, superseded.get(row)))
 }

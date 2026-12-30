@@ -1,6 +1,6 @@
 import { tr } from './i18n'
 import { Link } from 'react-router-dom'
-export default function Handbook({ isPrivate, changePrivacy }) {
+export default function Handbook() {
   return (
     <article className="guide">
       <h1>{tr('Field guide')}</h1>
@@ -35,9 +35,6 @@ export default function Handbook({ isPrivate, changePrivacy }) {
             'Local scans do not contact the destination. History contains up to six local report times, types and rule identifiers. Live reports are excluded. The server may cache results for one minute.',
           )}
         </p>
-        <button onClick={changePrivacy}>
-          {tr('Turn private mode')} {tr(isPrivate ? 'off' : 'on')}
-        </button>
       </details>
       <details>
         <summary>{tr('What might checks miss?')}</summary>

@@ -1,5 +1,6 @@
-import { hiddenKey, totalsKey } from './components/detection/storage'
-import { changeReports, hideActivities, visibleActivities, scanTotals, warningCounts } from './activityHistory'
+import { totalsKey } from './components/detection/storage'
+import { withAccountLock } from './accountLock'
+import { removeHistory, visibleActivities, scanTotals, warningCounts } from './activityHistory'
 import SyncPanel from './academy/SyncPanel'
 import { Insights } from './academy/Insights'
 import { getLanguage, tr } from './i18n'
@@ -20,8 +21,8 @@ import {
   LockKeyhole,
   Palette,
 } from 'lucide-react'
-import { catalog, findItem, lessonQuiz, relatedLesson, names, summarize, total, progressKey } from './academy/progress'
-import { readHistory, saveHistory } from './components/detection/history'
+import { catalog, findItem, lessonQuiz, relatedLesson, names, summarize, total, loadProgress } from './academy/progress'
+import { historyState, reportKey, readHistory, saveHistory } from './components/detection/history'
 import { labels } from './components/detection/riskSummary'
 import RiskResults from './components/detection/RiskResults'
 
@@ -62,7 +63,7 @@ function ActivityRow({ item }) {
       <span className={item.level ? 'risk ' + item.level : 'resultText'}>{tr(outcome(item))}</span>
     </>
   )
-  const to = item.type ? '/history?report=' + item.time : '/academy/' + item.kind + '/' + item.id
+  const to = item.type ? '/history?report=' + reportKey(item) : '/academy/' + item.kind + '/' + item.id
   return (
     <div className="activityRow">
       <Link to={to}>{contents}</Link>
@@ -280,11 +281,12 @@ export function History(props) {
   return <SavedHistory {...props} />
 }
 function SavedHistory({ owner, rows }) {
-  const [scans, setScans] = useState(() => readHistory(owner))
+  const [{ rows: scans, damaged }, setScans] = useState(() => historyState(owner))
   const [params, setParams] = useSearchParams()
-  const report = scans.find((item) => String(item.time) === params.get('report'))
+  const report = scans.find((item) => reportKey(item) === params.get('report')) ||
+    scans.find(item => String(item.time) === params.get('report'))
   function show(item) {
-    setParams(item ? { report: String(item.time) } : {})
+    setParams(item ? { report: reportKey(item) } : {})
     window.scrollTo(0, 0)
   }
   const [query, setQuery] = useState('')
@@ -308,9 +310,7 @@ function SavedHistory({ owner, rows }) {
   )
   const pages = Math.max(1, Math.ceil(matches.length / 10))
   const current = Math.min(page, pages - 1)
-  function remove(items) {
-    const scanning = items.some((r) => r.type)
-    const learning = items.some((r) => r.kind)
+  async function remove(items) {
     if (
       !window.confirm(
         tr('Delete') +
@@ -322,19 +322,15 @@ function SavedHistory({ owner, rows }) {
       )
     )
       return
-    if (learning && !hideActivities(owner, items)) {
+    try {
+      const problem = await withAccountLock(owner, () =>
+        removeHistory(owner, items, loadProgress(owner, true)))
+      setScans(historyState(owner))
+      setPage(current)
+      setNotice(problem || 'Removed ' + items.length + (items.length === 1 ? ' record.' : ' records.'))
+    } catch {
       setNotice('Could not update history.')
-      return
     }
-    if (scanning) {
-      if (!changeReports(owner, null, items.filter(item => item.type))) {
-        setNotice('Unable to clear scan history.')
-        return
-      }
-    }
-    setScans(readHistory(owner))
-    setPage(0)
-    setNotice('Removed ' + items.length + (items.length === 1 ? ' record.' : ' records.'))
   }
   if (report)
     return (
@@ -351,6 +347,7 @@ function SavedHistory({ owner, rows }) {
           'Clearing history removes activity entries and saved reports. Your Academy progress, achievements and dashboard totals stay saved.',
         )}
       </p>
+      {damaged && <p role="alert">{tr('Some saved reports could not be read.')}</p>}
       <div className="toolbar" onChange={() => setPage(0)}>
         <input
           type="search"
@@ -393,7 +390,7 @@ function SavedHistory({ owner, rows }) {
       </div>
       <div className="spread">
         <p role="status">
-          {tr(notice)} {matches.length} {tr('of')} {all.length} {tr('records')}
+          {tr(notice)} {matches.length} {tr('of')} {all.length} {tr(all.length === 1 ? 'record' : 'records')}
         </p>
         {!!all.length && (
           <button className="quiet" disabled={!matches.length} onClick={() => remove(matches)}>
@@ -443,13 +440,13 @@ export function Preferences({
   languageControl,
   appearance,
   selectTheme,
-  isPrivate,
-  changePrivacy,
   update,
+  resetProgress,
+  epoch,
   rows,
 }) {
   const [notice, setNotice] = useState('')
-  function clear(scope) {
+  async function clear(scope) {
     const all = scope === 'all'
     if (
       !window.confirm(
@@ -464,9 +461,7 @@ export function Preferences({
     )
       return
     try {
-      localStorage.removeItem(hiddenKey(owner))
-      localStorage.removeItem(progressKey(owner))
-      update([])
+      await resetProgress()
       if (all) {
         if (!saveHistory(owner, [])) throw Error()
         localStorage.removeItem(totalsKey(owner))
@@ -515,19 +510,9 @@ export function Preferences({
             <option value="system">{tr('System')}</option>
           </select>
         </div>
-        <div>
-          <LockKeyhole />
-          <section>
-            <h2>{tr('Private scans')}</h2>
-            <p>{tr(owner ? 'Disable live checks and new scan records. Academy progress still saves.' : 'Disable live checks.')}</p>
-          </section>
-          <button className="secondary" onClick={changePrivacy}>
-            {tr('Turn')} {tr(isPrivate ? 'off' : 'on')}
-          </button>
-        </div>
       </div>
       <h2 className="groupTitle">{tr('Data management')}</h2>
-      {owner && cloudProgress && <SyncPanel {...{owner, rows, update}} />}
+      {owner && cloudProgress && <SyncPanel key={epoch} {...{owner, rows, update}} />}
       {!owner ? <SignInNotice /> : (
       <div className="options panel">
         <div>

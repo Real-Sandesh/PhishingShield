@@ -22,9 +22,19 @@ export default function SyncPanel({ owner, rows, update }) {
       const result = await response.json()
       if (result.owner !== owner || !Array.isArray(result.rows)) throw Error()
       if (!active.current) return
-      if (!clear) update(current => mergeProgress(current,result.rows))
+      if (!clear) {
+        const saved = await update(current => {
+          if (!active.current || JSON.stringify(current) !== JSON.stringify(rows)) return null
+          return mergeProgress(current, result.rows)
+        })
+        if (!active.current) return
+        if (saved !== 'saved') {
+          set(saved === 'failed' ? 'Could not save synced results locally. Retry sync.' : 'Progress changed. Retry sync.')
+          return
+        }
+      }
       set(clear ? 'Cloud copy removed.' : 'Progress synced.')
-    } catch { set('Sync failed. Check your connection and sign-in.') }
+    } catch { if (active.current) set('Sync failed. Check your connection and sign-in.') }
   }
   return <section className="syncPanel">
     <h2>{tr('Sync Academy progress')}</h2>

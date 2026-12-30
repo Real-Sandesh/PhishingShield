@@ -417,14 +417,15 @@ header nav > a.current {
   gap: 4px;
 }
 .privacy {
-  padding: 8px;
-  margin-inline: 0 4px;
+  margin: 0 4px 4px auto;
+  padding: 4px;
+  gap: 5px;
+  color: var(--muted);
   font-size: 13px;
   min-height: 40px;
-  order: -1;
 }
 .privacy svg {
-  display: none;
+  width: 15px;
 }
 .privacy i {
   background: color-mix(in srgb, var(--muted) 72%, var(--nav));
@@ -644,10 +645,6 @@ dialog::backdrop {
     display: none;
   }
 }
-header nav > .privacy,
-.workspace > .privacy {
-  display: none;
-}
 @media (max-width: 680px) {
   .wide,
   .wrap {
@@ -671,25 +668,6 @@ header nav > .privacy,
   .command {
     height: 44px;
     min-width: 40px;
-  }
-  .controls > .privacy {
-    display: none;
-  }
-  header nav > .privacy,
-  .workspace > .privacy {
-    display: flex;
-    order: initial;
-    color: var(--muted);
-    margin: 0;
-    padding: 4px;
-    gap: 5px;
-  }
-  .workspace > .privacy {
-    margin: 0 4px 4px auto;
-  }
-  .privacy svg {
-    display: block;
-    width: 15px;
   }
   main {
     padding: 32px 0 48px;
@@ -941,15 +919,6 @@ main.inner:has(.authCard) {
 :root:lang(ne) .site :is(h1, h2, h3, button, a) {
   letter-spacing: normal;
   line-height: 1.45;
-}
-@media (min-width: 1151px) and (max-width: 1290px) {
-  .privacy span {
-    display: none;
-  }
-  .privacy svg {
-    display: block;
-    width: 16px;
-  }
 }
 @media (max-width: 1150px) {
   .controls .headerAuth::before,
